@@ -1012,7 +1012,11 @@
        unless one is already in for that sprint */
     if (justDone !== null && !Q.adDay){
       var wn = workNo(justDone);
-      if (!sprintRec(wn)) setTimeout(function(){ openTrack(wn, justDone); }, 400);
+      if (!sprintRec(wn)){
+        /* ask for the whole stretch she just wrote, not for one 50 minute slice */
+        var run = stretch(justDone), fw = workNo(run[0]);
+        setTimeout(function(){ openTrack(fw, justDone, run); }, 400);
+      }
     }
   }
 
@@ -1370,8 +1374,12 @@
       var tkBtn = "";
       if (bb.work && !Q.adDay && Q.absorbed.indexOf(k) < 0){
         var wn = workNo(k), rec = sprintRec(wn), got = rec && rec.words > 0;
-        tkBtn = '<button class="tk' + (got ? ' has' : '') + '" data-w="' + wn + '" data-k="' + k + '">' +
-                (got ? rec.words.toLocaleString() : 'Track') + '</button>';
+        if (rec && (rec.n | 0) !== wn){
+          sub = "counted with Sprint " + (rec.n | 0);   /* one stretch, one entry */
+        } else {
+          tkBtn = '<button class="tk' + (got ? ' has' : '') + '" data-w="' + wn + '" data-k="' + k + '">' +
+                  (got ? rec.words.toLocaleString() : 'Track') + '</button>';
+        }
       }
       html += '<div class="row ' + cls + '"><span class="t">' + tm + '</span>' +
               '<span class="n">' + bb.n + (sub ? '<em>' + sub + '</em>' : '') + '</span>' +
@@ -1579,7 +1587,8 @@
     for (var j = 0; j < list.length; j++){
       var s = list[j];
       html += '<div class="wrow" data-e="' + j + '">' +
-                '<span class="wn">' + (s.n || (j+1)) + '</span>' +
+                '<span class="wn">' + ((s.thru|0) > (s.n|0)
+                    ? (s.n|0) + "-" + (s.thru|0) : (s.n || (j+1))) + '</span>' +
                 '<span class="wt">' + sessionMins(s) + ' min</span>' +
                 '<span class="ww">' + (s.words||0).toLocaleString() + '</span>' +
                 '<span class="wr">' + wph(s).toLocaleString() + '/hr</span>' +
@@ -1770,6 +1779,9 @@
     if (!S.words[d]) S.words[d] = [];
     var rec = { n:num, mins:mins, words:n };
     if (wsEdit !== null && S.words[wView] && S.words[wView][wsEdit]){
+      var old = S.words[wView][wsEdit];
+      /* keep a merged stretch merged when only its numbers are edited */
+      if ((old.thru|0) > (old.n|0) && num === (old.n|0)) rec.thru = old.thru|0;
       if (d === wView) S.words[d][wsEdit] = rec;         /* same day: replace */
       else {                                             /* moved to another day */
         S.words[wView].splice(wsEdit, 1);
@@ -1804,7 +1816,7 @@
   /* These write into the same S.words store the Words tab reads, so a count
      put in here shows up there, in the charts and in the backups. */
 
-  var tkW = null, tkK = null, lastListHtml = null, lastTallySig = null;
+  var tkW = null, tkK = null, tkSpan = null, tkMins = 0, lastListHtml = null, lastTallySig = null;
 
   /* One listener on the list itself, which is never replaced. Binding to each
      button instead meant a tap was lost whenever the per-second render had just
@@ -1823,13 +1835,66 @@
     for (var i = 0; i <= k; i++) if (PLAN[i].work) n++;
     return n;
   }
-  function sprintRec(wn){                   /* today's saved count for that sprint */
+  function sprintRec(wn){                   /* today's saved count covering that sprint */
     var list = S.words[dayKey()] || [];
-    for (var i = 0; i < list.length; i++) if ((list[i].n | 0) === wn) return list[i];
+    for (var i = 0; i < list.length; i++){
+      var a = list[i].n | 0, b = (list[i].thru | 0) || a;
+      if (wn >= a && wn <= b) return list[i];      /* one entry can cover a stretch */
+    }
     return null;
   }
   function sprintMins(k){                   /* what she actually sat for, if known */
     return (Q.actual[k] != null) ? Q.actual[k] : mins(k);
+  }
+
+  /* The blocks she wrote straight through, ending at k. When a sprint runs past
+     its time it rolls into the next one and the break gets skipped, so the real
+     stretch is often longer than one sprint. Walk back while every block in
+     between was skipped and the earlier sprint has no count in yet. Earliest
+     block first. */
+  function stretch(k){
+    var run = [k], p = k - 1;
+    while (p >= 0){
+      while (p >= 0 && !PLAN[p].work){
+        if (Q.absorbed.indexOf(p) < 0) return run;     /* she did take that break */
+        p--;
+      }
+      if (p < 0 || !PLAN[p].work) return run;
+      if (Q.absorbed.indexOf(p) > -1) return run;      /* swallowed whole, counted already */
+      if (sprintRec(workNo(p))) return run;            /* already logged, leave it alone */
+      run.unshift(p);
+      p--;
+    }
+    return run;
+  }
+  /* For the name on the entry only. A minute or two spilled into the next
+     sprint before she noticed does not make that sprint part of the stretch,
+     so it is left out of the name. Every minute still counts in the total. */
+  function labelRun(run){
+    var kept = [];
+    for (var i = 0; i < run.length; i++) if (sprintMins(run[i]) >= 5) kept.push(run[i]);
+    return kept.length ? kept : [run[run.length - 1]];
+  }
+  function spanMins(span){
+    var t = 0;
+    for (var i = 0; i < span.length; i++) t += sprintMins(span[i]);
+    return t;
+  }
+  function spanLabel(span){
+    var a = workNo(span[0]), b = workNo(span[span.length - 1]);
+    if (a === b) return (PLAN[span[0]] && PLAN[span[0]].n) ? PLAN[span[0]].n : ("Sprint " + a);
+    if (b === a + 1) return "Sprints " + a + " and " + b;
+    return "Sprints " + a + " to " + b;
+  }
+  /* the blocks a saved stretch covers, so reopening it reads the same way */
+  function recSpan(rec){
+    var out = [];
+    for (var i = 0; i < PLAN.length; i++){
+      if (!PLAN[i].work) continue;
+      var w = workNo(i);
+      if (w >= (rec.n | 0) && w <= ((rec.thru | 0) || (rec.n | 0))) out.push(i);
+    }
+    return out;
   }
 
   function tkMsg(t, ok){
@@ -1838,19 +1903,25 @@
     m.className = "sheetmsg" + (ok ? " ok" : "");
   }
   function tkRate(){
-    var n = parseInt($("tkWords").value, 10), m = tkK === null ? 0 : sprintMins(tkK);
+    var n = parseInt($("tkWords").value, 10), m = tkMins;
     $("tkRate").innerHTML = (!isNaN(n) && n >= 0 && m > 0)
       ? "<b>" + Math.round(n / (m / 60)).toLocaleString() + "</b> words per hour"
       : "&mdash;";
   }
 
-  function openTrack(wn, k){
+  function openTrack(wn, k, span){
     tkW = wn; tkK = k;
     var rec = sprintRec(wn);
-    $("tkTitle").textContent = (PLAN[k] && PLAN[k].n) ? PLAN[k].n : ("Sprint " + wn);
-    $("tkSub").textContent = (rec ? "Change the word count for this sprint." :
-                                    "How many words did you write?") +
-                             " " + sprintMins(k) + " minutes.";
+    /* a saved stretch reopens as the stretch it was, not as one sprint */
+    var run = rec ? recSpan(rec) : ((span && span.length) ? span : [k]);
+    if (!run.length) run = [k];
+    tkMins = rec ? sessionMins(rec) : spanMins(run);    /* every minute counts */
+    tkSpan = rec ? run : labelRun(run);                 /* the name skips the spill */
+    $("tkTitle").textContent = spanLabel(tkSpan);
+    $("tkSub").textContent = (rec ? "Change the word count."
+          : tkSpan.length > 1 ? "You wrote straight through. How many words in the whole stretch?"
+                              : "How many words did you write?") +
+                             " " + (tkMins < 60 ? tkMins + " minutes" : hm(tkMins)) + ".";
     $("tkWords").value = rec ? rec.words : "";
     $("tkDelete").hidden = !rec;
     tkMsg(""); tkRate();
@@ -1862,11 +1933,18 @@
   function saveTrack(){
     var n = parseInt($("tkWords").value, 10);
     if (isNaN(n) || n < 0){ tkMsg("Enter the word count."); return; }
-    var d = dayKey(), m = sprintMins(tkK);
+    var d = dayKey(), m = tkMins;
+    var first = workNo(tkSpan[0]), last = workNo(tkSpan[tkSpan.length - 1]);
     if (!S.words[d]) S.words[d] = [];
-    var rec = sprintRec(tkW);
-    if (rec){ rec.words = n; rec.mins = m; }
-    else S.words[d].push({ n: tkW, mins: m, words: n });
+    var rec = sprintRec(first);
+    if (rec){
+      rec.words = n; rec.mins = m; rec.n = first;
+      if (last > first) rec.thru = last; else delete rec.thru;
+    } else {
+      var fresh = { n: first, mins: m, words: n };
+      if (last > first) fresh.thru = last;     /* one entry for the whole stretch */
+      S.words[d].push(fresh);
+    }
     S.words[d].sort(function(a, b){ return (a.n || 0) - (b.n || 0); });
     save();
     render();
@@ -1878,7 +1956,8 @@
   function clearTrack(){
     var d = dayKey(), list = S.words[d] || [];
     for (var i = 0; i < list.length; i++){
-      if ((list[i].n | 0) === tkW){ list.splice(i, 1); break; }
+      var a = list[i].n | 0, b = (list[i].thru | 0) || a;
+      if (tkW >= a && tkW <= b){ list.splice(i, 1); break; }
     }
     if (list.length) S.words[d] = list; else delete S.words[d];
     save();
@@ -2497,11 +2576,9 @@
       return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
     }
     var title = want === "all" ? "All time" : $("csvMonth").selectedOptions[0].textContent;
-    var today = new Date();
     var rows = [
       ["Taylor Spratt \u2014 writing sprint log"],
       [title],
-      ["Exported " + dayKey(today)],
       [],
       ["Date","Sprint","Minutes","Words","Words per hour"]
     ];
