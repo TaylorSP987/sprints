@@ -130,6 +130,13 @@
   .prog .head b{color:var(--cream);font-weight:700;font-variant-numeric:tabular-nums;
     font-size:26px;letter-spacing:-.5px;}
   .prog .head .goal{font-size:14px;}
+  /* the day's time doubles as the way in to correcting it */
+  button.goal{
+    background:none;border:0;padding:2px 6px;margin:-2px -6px;color:inherit;
+    font:inherit;cursor:pointer;border-radius:9px;
+    border-bottom:1px dashed rgba(244,166,184,.34);
+  }
+  button.goal:active{background:rgba(244,166,184,.10);}
   .bar{height:10px;background:#231520;border-radius:99px;overflow:hidden;
     box-shadow:inset 0 1px 3px rgba(0,0,0,.6);}
   .bar div{
@@ -568,12 +575,9 @@
       <button id="resetBtn">Reset</button>
       <button class="adbtn-inline" id="adBtn">Ad day</button>
     </div>
-    <div class="ctrl small" id="todayCtrl3">
-      <button id="joinBtn">I started before the timer</button>
-    </div>
 
     <div class="prog">
-      <div class="head"><span id="progHead">Written today</span><span class="goal"><b id="doneMin">0</b> / <span id="goalMin">&ndash;</span></span></div>
+      <div class="head"><span id="progHead">Written today</span><button class="goal" id="fixTimeBtn" title="Tap to correct the time"><b id="doneMin">0</b> / <span id="goalMin">&ndash;</span></button></div>
       <div class="bar"><div id="barFill" style="width:0%"></div></div>
       <div class="finish" id="finish"></div>
     </div>
@@ -632,7 +636,7 @@
       <span><i style="background:#2E1C26"></i>Nothing</span>
     </div>
 
-    <button class="adbtn" id="editDayBtn">Log a day I forgot to track</button>
+    <button class="adbtn" id="editDayBtn">Log or fix a day's time</button>
     <h2 style="margin-top:22px">Spreadsheet</h2>
     <div class="field" style="margin-bottom:11px">
       <label for="csvMonth">Which month</label>
@@ -755,37 +759,10 @@
   </div>
 </div>
 
-<div class="modal" id="joinModal" hidden>
-  <div class="sheet">
-    <div class="sheettitle">I started before the timer</div>
-    <p class="sheetsub">How long were you working before this? It gets added to whatever is already on the clock, not put in its place. Minutes only, no word count.</p>
-
-    <div class="field">
-      <label for="joinMins">Minutes already done</label>
-      <input type="number" id="joinMins" min="1" max="300" step="5" inputmode="numeric"
-             placeholder="60">
-    </div>
-    <div class="quick" id="joinQuick">
-      <button data-d="90">90</button>
-      <button data-d="60">60</button>
-      <button data-d="45">45</button>
-      <button data-d="30">30</button>
-    </div>
-
-    <div class="rateout" id="joinOut">&mdash;</div>
-    <div class="sheetmsg" id="joinMsg"></div>
-
-    <div class="ctrl">
-      <button class="go wide" id="joinSave">Catch me up</button>
-      <button id="joinCancel">Cancel</button>
-    </div>
-  </div>
-</div>
-
 <div class="modal" id="logModal" hidden>
   <div class="sheet">
-    <div class="sheettitle">Log a day</div>
-    <p class="sheetsub">For a day you wrote but forgot to start the tracker.</p>
+    <div class="sheettitle">Log or fix a day</div>
+    <p class="sheetsub">The minutes for any day, today included. Type the total you want, or tap a plus to add time you did before the timer. Word counts are edited under Words.</p>
 
     <div class="field">
       <label for="logDate">Date</label>
@@ -796,9 +773,10 @@
       <label for="logMins">Minutes written</label>
       <input type="number" id="logMins" min="0" max="480" step="5" placeholder="" inputmode="numeric">
       <div class="quick">
+        <button data-m="+30">+30</button>
+        <button data-m="+60">+60</button>
+        <button data-m="+90">+90</button>
         <button data-m="full">Full day</button>
-        <button data-m="180">180</button>
-        <button data-m="90">90</button>
         <button data-m="ads">Ad day</button>
       </div>
     </div>
@@ -1323,7 +1301,6 @@
     $("hero").hidden = false;
     $("todayCtrl").hidden = false;
     $("todayCtrl2").hidden = false;
-    $("todayCtrl3").hidden = false;
     $("pastAddBtn").hidden = false;
     $("pastAddBtn").textContent = "Add a sprint I did off the timer";
     $("tallyLabel").textContent = "Words today";
@@ -1461,95 +1438,64 @@
   });
   $("backBtn").addEventListener("click", undo);
 
-  /* ---- joining the timer after you have already been working ----
-     She works for an hour, then remembers the tracker. Rather than logging a
-     finished session, this winds the clock back by those minutes and lets the
-     ordinary roll-forward carry her to the right place in the day, still
-     counting. Minutes only: there is no word count here. */
+  /* ---- moving the day's clock ----
+     Tapping the day's time opens the same sheet that logs a past day. Typing a
+     new total there moves the timer to match, so one place covers work done
+     before the timer was started and a number that came out too high. */
 
   function onSprintNow(){
     return Q.blockStart !== null && Q.i < PLAN.length && PLAN[Q.i].work;
   }
-  function joinLanding(total){                 /* where those minutes put her */
-    var k = (Q.blockStart === null) ? 0 : Q.i;
-    /* whatever is already on the clock counts too, it is not thrown away */
-    var left = total + (onSprintNow() ? elapsedMin() : 0);
-    while (k < PLAN.length && !PLAN[k].work) k++;      /* breaks are not writing */
-    if (k >= PLAN.length) return null;
-    while (k < PLAN.length){
-      var d = mins(k);
-      if (left < d) return { k:k, into:left };
-      left -= d;
-      var j = k + 1;
-      while (j < PLAN.length && !PLAN[j].work) j++;
-      if (j >= PLAN.length) return { k:k, into:d, over:left };
-      k = j;
-    }
-    return null;
-  }
-  function joinMsg(t, ok){
-    var m = $("joinMsg");
-    m.textContent = t || "";
-    m.className = "sheetmsg" + (ok ? " ok" : "");
-  }
-  function joinOut(){
-    var n = parseInt($("joinMins").value, 10), el = $("joinOut");
-    if (isNaN(n) || n <= 0){ el.innerHTML = "&mdash;"; return; }
-    var L = joinLanding(n), tot = hm(doneMinutes() + n);
-    if (!L || L.over){ el.innerHTML = "<b>That fills the whole day.</b> " + tot + " in all"; return; }
-    el.innerHTML = (L.into < 1
-      ? "Puts you at the start of <b>" + PLAN[L.k].n + "</b>"
-      : "Puts you <b>" + L.into + " minutes into " + PLAN[L.k].n + "</b>") +
-      "<br><span class='fine'>" + tot + " for the day</span>";
-  }
-  function openJoin(){
-    $("joinMins").value = "";
-    joinMsg(""); joinOut();
-    $("joinModal").hidden = false;
-    setTimeout(function(){ try { $("joinMins").focus(); } catch(e){} }, 60);
-  }
-  function closeJoin(){ $("joinModal").hidden = true; }
-
-  function joinNow(){
-    var n = parseInt($("joinMins").value, 10);
-    if (isNaN(n) || n <= 0){ joinMsg("How many minutes have you already done?"); return; }
-    if (n > 300){ joinMsg("300 minutes is the most it will take in one go."); return; }
-    snapshot();
-    Q.adDay = false;
-    if (Q.paused !== null){ Q.pausedMs += Date.now() - Q.paused; Q.paused = null; }
-
+  function windForward(on){
     if (onSprintNow()){
       /* already counting: wind the start back so these minutes are added to
          what is on the clock, never put in its place */
-      Q.blockStart -= n * 60000;
+      Q.blockStart -= on * 60000;
     } else {
       /* nothing running, or sitting in a break: begin a sprint that long ago */
       if (Q.blockStart === null) Q.i = 0;
       while (Q.i < PLAN.length && !PLAN[Q.i].work) Q.i++;
       if (Q.i >= PLAN.length) Q.i = PLAN.length - 1;
-      Q.blockStart = Date.now() - n * 60000;
+      Q.blockStart = Date.now() - on * 60000;
       Q.pausedMs = 0;
     }
-    closeJoin();
-    render();
   }
 
-  $("joinBtn").addEventListener("click", openJoin);
-  $("joinSave").addEventListener("click", joinNow);
-  $("joinCancel").addEventListener("click", closeJoin);
-  $("joinMins").addEventListener("input", function(){ joinMsg(""); joinOut(); });
-  $("joinMins").addEventListener("keydown", function(e){
-    if (e.key === "Enter"){ e.preventDefault(); joinNow(); }
-  });
-  [].forEach.call($("joinQuick").querySelectorAll("button"), function(b){
-    b.addEventListener("click", function(){
-      $("joinMins").value = b.getAttribute("data-d");
-      joinMsg(""); joinOut();
-    });
-  });
-  $("joinModal").addEventListener("click", function(e){
-    if (e.target === $("joinModal")) closeJoin();
-  });
+  /* Taking minutes off. Trims the block she is on, and when that runs out
+     steps back to the sprint before it and carries on trimming there, undoing
+     any break that was skipped along the way. */
+  function windBack(off){
+    var guard = 0;
+    while (off > 0 && guard++ < 40){
+      if (Q.blockStart === null) return;
+      var here = Math.floor(elapsedMs() / 60000);
+      if (PLAN[Q.i] && PLAN[Q.i].work && here > 0){
+        var take = Math.min(off, here);
+        Q.blockStart += take * 60000;
+        off -= take;
+        if (off <= 0) return;
+      }
+      var p = Q.i - 1;
+      while (p >= 0 && !PLAN[p].work) p--;          /* the sprint before this one */
+      if (p < 0){                                    /* back to an empty day */
+        S.session = freshSession(); Q = S.session;
+        delete S.history[S.day];
+        return;
+      }
+      for (var b = p; b < Q.i; b++){                 /* that break was not skipped after all */
+        var ai = Q.absorbed.indexOf(b);
+        if (ai > -1) Q.absorbed.splice(ai, 1);
+        var al = Q.alerted.indexOf(b);
+        if (al > -1) Q.alerted.splice(al, 1);
+      }
+      var had = (Q.actual[p] != null) ? Q.actual[p] : mins(p);
+      delete Q.actual[p];
+      Q.i = p;
+      Q.pausedMs = 0;
+      Q.paused = null;
+      Q.blockStart = Date.now() - had * 60000;
+    }
+  }
 
   $("resetBtn").addEventListener("click", function(){
     if (!window.confirm("Reset today?")) return;
@@ -1586,10 +1532,36 @@
     var raw = (minsOverride != null) ? minsOverride : $("logMins").value;
     var n = parseInt(raw, 10);
     if (isNaN(n) || n < 0){ msgLog("Enter the minutes you wrote."); return; }
+    var want = Math.min(DAY_CAP, n);
+
+    /* Today is written over every second by the running timer, so editing the
+       number alone would not hold. Move the timer to match what she typed and
+       the edit sticks, with the clock still running from the right place. */
+    if (d === S.day && !Q.adDay){
+      snapshot();
+      if (want === 0){                      /* clearing the day stops the clock too */
+        S.session = freshSession(); Q = S.session;
+        delete S.history[S.day];
+      } else {
+        var have = doneMinutes();
+        if (want < have) windBack(have - want);
+        else if (want > have) windForward(want - have);
+      }
+      render();
+      var wm = (typeof dayWordMins === "function") ? dayWordMins(d) : 0;
+      msgLog(want === 0 ? "Day cleared."
+        : wm > want
+          ? "Today is now " + hm(want) + ", but your sprint entries still add up to " +
+            hm(wm) + ". Change those under Words."
+          : "Today is now " + hm(want) + ".", true);
+      setTimeout(closeLog, wm > want ? 2600 : 900);
+      return;
+    }
+
     if (n === 0) delete S.history[d];
-    else S.history[d] = { min: Math.min(DAY_CAP, n), type:"write" };
+    else S.history[d] = { min: want, type:"write" };
     save(); renderHistory();
-    msgLog(n === 0 ? "Day cleared." : "Saved " + Math.min(DAY_CAP, n) + " min.", true);
+    msgLog(n === 0 ? "Day cleared." : "Saved " + want + " min.", true);
     setTimeout(closeLog, 900);
   }
   function msgLog(t, ok){
@@ -1617,6 +1589,11 @@
   $("logDate").addEventListener("change", loadLogDate);
 
   $("editDayBtn").addEventListener("click", openLog);
+  /* the day's time on the Today page is the other way in to the same sheet */
+  $("fixTimeBtn").addEventListener("click", function(){
+    openLog();
+    if (tView){ $("logDate").value = tView; loadLogDate(); }
+  });
   $("logCancel").addEventListener("click", closeLog);
   $("logSave").addEventListener("click", function(){ saveLog(); });
   $("logDelete").addEventListener("click", function(){ saveLog(0); });
@@ -1626,8 +1603,17 @@
   [].forEach.call(document.querySelectorAll(".quick button"), function(b){
     b.addEventListener("click", function(){
       var v = b.getAttribute("data-m");
-      if (v === "ads") saveLog("ads");
-      else { $("logMins").value = (v === "full") ? GOAL : v; msgLog(""); }
+      if (v == null) return;                       /* not one of this sheet's buttons */
+      if (v === "ads"){ saveLog("ads"); return; }
+      if (v === "full"){ $("logMins").value = GOAL; msgLog(""); return; }
+      if (v.charAt(0) === "+"){                    /* add on, so there is no sum to do */
+        var cur = parseInt($("logMins").value, 10);
+        if (isNaN(cur) || cur < 0) cur = 0;
+        $("logMins").value = Math.min(DAY_CAP, cur + parseInt(v.slice(1), 10));
+        msgLog("");
+        return;
+      }
+      $("logMins").value = v; msgLog("");
     });
   });
 
@@ -2157,7 +2143,6 @@
     $("hero").hidden = true;
     $("todayCtrl").hidden = true;
     $("todayCtrl2").hidden = true;
-    $("todayCtrl3").hidden = true;
     $("pastHero").hidden = false;
     $("pastAddBtn").hidden = false;
     $("pastAddBtn").textContent = "Add a sprint to this day";
