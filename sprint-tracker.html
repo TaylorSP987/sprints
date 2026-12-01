@@ -567,6 +567,9 @@
       <button id="resetBtn">Reset</button>
       <button class="adbtn-inline" id="adBtn">Ad day</button>
     </div>
+    <div class="ctrl small" id="todayCtrl3">
+      <button id="joinBtn">I started before the timer</button>
+    </div>
 
     <div class="prog">
       <div class="head"><span id="progHead">Written today</span><span class="goal"><b id="doneMin">0</b> / <span id="goalMin">&ndash;</span></span></div>
@@ -734,7 +737,8 @@
 
     <div class="field">
       <label for="tkWords">Words written</label>
-      <input type="number" id="tkWords" min="0" step="10" inputmode="numeric">
+      <input type="number" id="tkWords" min="0" step="10" inputmode="numeric"
+             placeholder="blank if there are none to count">
     </div>
 
     <div class="rateout" id="tkRate">&mdash;</div>
@@ -746,6 +750,33 @@
     </div>
     <div class="ctrl small">
       <button id="tkDelete" hidden>Clear this count</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="joinModal" hidden>
+  <div class="sheet">
+    <div class="sheettitle">I started before the timer</div>
+    <p class="sheetsub">How long have you been working already? The timer picks up from there and keeps running. Minutes only, no word count.</p>
+
+    <div class="field">
+      <label for="joinMins">Minutes already done</label>
+      <input type="number" id="joinMins" min="1" max="300" step="5" inputmode="numeric"
+             placeholder="60">
+    </div>
+    <div class="quick" id="joinQuick">
+      <button data-d="90">90</button>
+      <button data-d="60">60</button>
+      <button data-d="45">45</button>
+      <button data-d="30">30</button>
+    </div>
+
+    <div class="rateout" id="joinOut">&mdash;</div>
+    <div class="sheetmsg" id="joinMsg"></div>
+
+    <div class="ctrl">
+      <button class="go wide" id="joinSave">Catch me up</button>
+      <button id="joinCancel">Cancel</button>
     </div>
   </div>
 </div>
@@ -1291,6 +1322,7 @@
     $("hero").hidden = false;
     $("todayCtrl").hidden = false;
     $("todayCtrl2").hidden = false;
+    $("todayCtrl3").hidden = false;
     $("pastAddBtn").hidden = false;
     $("pastAddBtn").textContent = "Add a sprint I did off the timer";
     $("tallyLabel").textContent = "Words today";
@@ -1427,6 +1459,83 @@
     render();
   });
   $("backBtn").addEventListener("click", undo);
+
+  /* ---- joining the timer after you have already been working ----
+     She works for an hour, then remembers the tracker. Rather than logging a
+     finished session, this winds the clock back by those minutes and lets the
+     ordinary roll-forward carry her to the right place in the day, still
+     counting. Minutes only: there is no word count here. */
+
+  function joinLanding(total){                 /* where those minutes put her */
+    var k = (Q.blockStart === null) ? 0 : Q.i;
+    while (k < PLAN.length && !PLAN[k].work) k++;      /* breaks are not writing */
+    if (k >= PLAN.length) return null;
+    var left = total;
+    while (k < PLAN.length){
+      var d = mins(k);
+      if (left < d) return { k:k, into:left };
+      left -= d;
+      var j = k + 1;
+      while (j < PLAN.length && !PLAN[j].work) j++;
+      if (j >= PLAN.length) return { k:k, into:d, over:left };
+      k = j;
+    }
+    return null;
+  }
+  function joinMsg(t, ok){
+    var m = $("joinMsg");
+    m.textContent = t || "";
+    m.className = "sheetmsg" + (ok ? " ok" : "");
+  }
+  function joinOut(){
+    var n = parseInt($("joinMins").value, 10), el = $("joinOut");
+    if (isNaN(n) || n <= 0){ el.innerHTML = "&mdash;"; return; }
+    var L = joinLanding(n);
+    if (!L || L.over){ el.innerHTML = "<b>That fills the whole day.</b>"; return; }
+    el.innerHTML = L.into < 1
+      ? "Puts you at the start of <b>" + PLAN[L.k].n + "</b>"
+      : "Puts you <b>" + L.into + " minutes into " + PLAN[L.k].n + "</b>";
+  }
+  function openJoin(){
+    $("joinMins").value = "";
+    joinMsg(""); joinOut();
+    $("joinModal").hidden = false;
+    setTimeout(function(){ try { $("joinMins").focus(); } catch(e){} }, 60);
+  }
+  function closeJoin(){ $("joinModal").hidden = true; }
+
+  function joinNow(){
+    var n = parseInt($("joinMins").value, 10);
+    if (isNaN(n) || n <= 0){ joinMsg("How many minutes have you already done?"); return; }
+    if (n > 300){ joinMsg("300 minutes is the most it will take in one go."); return; }
+    snapshot();
+    Q.adDay = false;
+    if (Q.blockStart === null) Q.i = 0;
+    while (Q.i < PLAN.length && !PLAN[Q.i].work) Q.i++;   /* land on a sprint */
+    if (Q.i >= PLAN.length) Q.i = PLAN.length - 1;
+    Q.paused = null;
+    Q.pausedMs = 0;
+    Q.blockStart = Date.now() - n * 60000;
+    closeJoin();
+    render();
+  }
+
+  $("joinBtn").addEventListener("click", openJoin);
+  $("joinSave").addEventListener("click", joinNow);
+  $("joinCancel").addEventListener("click", closeJoin);
+  $("joinMins").addEventListener("input", function(){ joinMsg(""); joinOut(); });
+  $("joinMins").addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ e.preventDefault(); joinNow(); }
+  });
+  [].forEach.call($("joinQuick").querySelectorAll("button"), function(b){
+    b.addEventListener("click", function(){
+      $("joinMins").value = b.getAttribute("data-d");
+      joinMsg(""); joinOut();
+    });
+  });
+  $("joinModal").addEventListener("click", function(e){
+    if (e.target === $("joinModal")) closeJoin();
+  });
 
   $("resetBtn").addEventListener("click", function(){
     if (!window.confirm("Reset today?")) return;
@@ -1932,7 +2041,8 @@
 
   function saveTrack(){
     var n = parseInt($("tkWords").value, 10);
-    if (isNaN(n) || n < 0){ tkMsg("Enter the word count."); return; }
+    if ($("tkWords").value.trim() === "") n = 0;   /* outlining and the like has no words */
+    if (isNaN(n) || n < 0){ tkMsg("Enter the word count, or leave it blank."); return; }
     var d = dayKey(), m = tkMins;
     var first = workNo(tkSpan[0]), last = workNo(tkSpan[tkSpan.length - 1]);
     if (!S.words[d]) S.words[d] = [];
@@ -2033,6 +2143,7 @@
     $("hero").hidden = true;
     $("todayCtrl").hidden = true;
     $("todayCtrl2").hidden = true;
+    $("todayCtrl3").hidden = true;
     $("pastHero").hidden = false;
     $("pastAddBtn").hidden = false;
     $("pastAddBtn").textContent = "Add a sprint to this day";
