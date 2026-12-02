@@ -1560,9 +1560,14 @@
 
     if (n === 0) delete S.history[d];
     else S.history[d] = { min: want, type:"write" };
-    save(); renderHistory();
-    msgLog(n === 0 ? "Day cleared." : "Saved " + want + " min.", true);
-    setTimeout(closeLog, 900);
+    save(); renderHistory(); render();
+    var pwm = (typeof dayWordMins === "function") ? dayWordMins(d) : 0;
+    msgLog(n === 0 ? "Day cleared."
+      : pwm > want
+        ? "Saved " + hm(want) + ", but that day's sprints still add up to " +
+          hm(pwm) + ". Change those under Words."
+        : "Saved " + hm(want) + ".", true);
+    setTimeout(closeLog, pwm > want ? 2600 : 900);
   }
   function msgLog(t, ok){
     var m = $("logMsg");
@@ -2140,24 +2145,41 @@
     var k = tView;
     var list = (S.words[k] || []).slice().sort(function(a, b){ return (a.n || 0) - (b.n || 0); });
 
-    $("hero").hidden = true;
+    /* An earlier day keeps the same face as today, flower and all. You cannot
+       sprint it, so the timer controls go, but the day you earned stays on
+       show and every number on it is still editable. */
+    $("pastHero").hidden = true;
+    $("hero").hidden = false;
     $("todayCtrl").hidden = true;
     $("todayCtrl2").hidden = true;
-    $("pastHero").hidden = false;
     $("pastAddBtn").hidden = false;
     $("pastAddBtn").textContent = "Add a sprint to this day";
 
     var words = 0, wmins = 0;
     list.forEach(function(r){ words += (r.words || 0); wmins += sessionMins(r); });
     var dmins = Math.max(effMins(k), wmins);
+    var adDay = (S.history[k] || {}).type === "ads";
 
-    $("pastLabel").textContent = prettyDay(k) + " · " + k;
-    $("pastWords").textContent = words.toLocaleString();
-    $("pastSub").textContent = list.length
-      ? hm(dmins) + " written · " + list.length + " sprint" + (list.length === 1 ? "" : "s") +
-        (wmins > 0 ? " · " + Math.round(words / (wmins / 60)).toLocaleString() + " words an hour" : "")
-      : (dmins > 0 ? hm(dmins) + " written, no word counts logged" : "Nothing logged for this day");
-    $("pastBar").style.width = Math.min(100, (dmins / GOAL) * 100) + "%";
+    var p = k.split("-"), dd = new Date(+p[0], +p[1] - 1, +p[2]);
+    var DW = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+    var MS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+    $("clock").textContent = DW[dd.getDay()] + " " + dd.getDate() + " " + MS[dd.getMonth()];
+    $("heroLabel").textContent = prettyDay(k) === "Yesterday" ? "Yesterday" : "That day";
+    $("heroName").textContent = adDay ? "Ad day"
+      : dmins >= GOAL ? "Goal met"
+      : dmins > 0 ? "Part of a day"
+      : "Nothing logged";
+    $("hero").className = "hero" + (dmins >= GOAL && !adDay ? " rest" : "");
+    $("count").className = "count";
+    $("count").textContent = adDay ? "—" : hm(dmins);
+    $("until").textContent = adDay ? "No writing logged"
+      : words > 0
+        ? words.toLocaleString() + " words" +
+          (wmins > 0 ? " · " + Math.round(words / (wmins / 60)).toLocaleString() + " an hour" : "")
+      : dmins > 0 ? "No word counts logged"
+      : "—";
+    renderFlower(adDay ? 0 : dmins / GOAL);
 
     $("progHead").textContent = "Written " + dayPhrase(k);
     $("doneMin").textContent = hm(dmins);
