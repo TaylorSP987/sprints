@@ -1369,7 +1369,7 @@
     var togo = Math.max(0, GOAL - dm), pj = projected();
     $("finish").innerHTML = Q.adDay ? ""
       : !started ? ""
-      : togo === 0 ? goalPhrase() + " done. <b>Anything more is a bonus.</b>"
+      : togo === 0 ? "<b>Goal met.</b>"
       : "<b>" + hm(togo) + "</b> to go, finishing around <b>" + fmtClock(pj.end) + "</b>";
 
     var html = "", k;
@@ -1405,7 +1405,7 @@
       var cur = PLAN[Q.i], overBy = elapsedMs() - mins(Q.i) * 60000;
       if (overBy >= 0 && Q.alerted.indexOf(Q.i) < 0){
         Q.alerted.push(Q.i);
-        if (cur.work) pending = { title: goalPhrase() + " done", sub: "Anything past this is a bonus.", label: null, fn: null };
+        if (cur.work) pending = { title: "Goal met", sub: goalPhrase() + " written.", label: null, fn: null };
         else pending = { title: cur.n + " over", sub: "Ready when you are.", label: "Back to writing", fn: advance };
       }
     }
