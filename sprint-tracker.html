@@ -2402,7 +2402,7 @@
   /* Dragging by the number. Nothing is redrawn while a finger is down: the
      row itself moves in place and the grip keeps the pointer the whole time.
      Redrawing mid-drag is what stopped this working on a phone before. */
-  var dragRow = null, dragGrip = null;
+  var dragRow = null, dragGrip = null, dragMoved = false;
 
   function planRows(){
     return [].slice.call($("planList").querySelectorAll(".pitem"));
@@ -2414,27 +2414,36 @@
     dragRow = h.closest(".pitem");
     if (!dragRow) return;
     dragGrip = h;
+    dragMoved = false;
     dragRow.classList.add("lift");
     document.documentElement.classList.add("dragging");
     try { h.setPointerCapture(e.pointerId); } catch(err){}
     e.preventDefault();
   });
-  $("planList").addEventListener("pointermove", function(e){
-    if (!dragRow) return;
-    e.preventDefault();
-    /* drop it in front of the first row whose middle sits below the finger,
-       so one long slide lands where you meant, not one row at a time */
+  /* put the row in front of the first one whose middle sits below the finger,
+     so a long slide lands where you meant rather than one row at a time */
+  function placeAt(y){
+    if (!dragRow || typeof y !== "number") return;
     var rows = planRows().filter(function(r){ return r !== dragRow; });
     var before = null;
     for (var i = 0; i < rows.length; i++){
       var bb = rows[i].getBoundingClientRect();
-      if (e.clientY < bb.top + bb.height / 2){ before = rows[i]; break; }
+      if (y < bb.top + bb.height / 2){ before = rows[i]; break; }
     }
     if (dragRow.nextElementSibling !== before) $("planList").insertBefore(dragRow, before);
+  }
+  $("planList").addEventListener("pointermove", function(e){
+    if (!dragRow) return;
+    e.preventDefault();
+    dragMoved = true;
+    placeAt(e.clientY);
   }, { passive:false });
 
   function endDrag(e){
     if (!dragRow) return;
+    /* where the finger left the screen wins, not wherever the last move got to.
+       A tap never moved, so a tap never reorders anything. */
+    if (dragMoved && e && e.type === "pointerup") placeAt(e.clientY);
     try { if (dragGrip && e && e.pointerId != null) dragGrip.releasePointerCapture(e.pointerId); } catch(err){}
     var next = [];
     planRows().forEach(function(n){
@@ -2445,7 +2454,7 @@
     });
     if (next.length === S.plan.length) S.plan = next;
     dragRow.classList.remove("lift");
-    dragRow = null; dragGrip = null;
+    dragRow = null; dragGrip = null; dragMoved = false;
     document.documentElement.classList.remove("dragging");
     savePlan();
   }
