@@ -83,7 +83,8 @@
   .pitem + .pitem{border-top:1px solid var(--line);}
   /* the number doubles as the grip: press it and slide to reorder */
   .pnum{
-    flex:0 0 30px;width:30px;padding:3px 0 0;text-align:center;cursor:grab;
+    flex:0 0 34px;width:34px;height:34px;line-height:32px;text-align:center;cursor:grab;
+    border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.04);
     font-size:14px;font-weight:700;color:var(--label);font-variant-numeric:tabular-nums;
     touch-action:none;user-select:none;-webkit-user-select:none;
   }
@@ -400,6 +401,19 @@
     font-variant-numeric:tabular-nums;
   }
   .dayaxis span{flex:1;min-width:0;text-align:center;white-space:nowrap;}
+  /* a week only has seven bars, so those labels get room to breathe */
+  .dayaxis.week{font-size:11px;letter-spacing:0;color:var(--mute);}
+  .dayaxis.week b{display:block;font-weight:700;color:var(--label);}
+  .spanpick{display:flex;gap:7px;margin:4px 0 13px;}
+  .spanpick button{
+    flex:1;padding:8px 4px;border-radius:10px;font-size:11.5px;font-weight:700;
+    letter-spacing:.5px;text-transform:uppercase;
+    background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--mute);
+  }
+  .spanpick button.on{
+    background:linear-gradient(103deg,var(--mag),var(--violet));
+    border-color:transparent;color:#fff;
+  }
   .col.sel .b, .wmchart .c.sel i{
     outline:2px solid var(--cream);outline-offset:1px;
     box-shadow:0 0 12px -2px rgba(243,233,225,.75);
@@ -685,18 +699,22 @@
     </div>
 
     <div class="stats">
-      <div class="stat"><b id="sHours">0</b><span>Hours this month</span></div>
+      <div class="stat"><b id="sHours">0</b><span id="sHoursLbl">Hours this week</span></div>
       <div class="stat hit"><b id="sHit">0</b><span>Days at goal</span></div>
       <div class="stat streak"><b id="sStreak">0</b><span>Days in a row</span></div>
     </div>
 
+    <div class="spanpick" id="hSpanPick">
+      <button data-span="week" class="on">Week</button>
+      <button data-span="month">Month</button>
+    </div>
     <div class="axtitle y">Hours written</div>
     <div class="wmwrap">
       <div class="wmaxis" id="hAxis"></div>
       <div class="chart" id="chart"></div>
     </div>
     <div class="dayaxis" id="hDays"></div>
-    <div class="axtitle x">Day of the month</div>
+    <div class="axtitle x" id="hAxisX">Day of the month</div>
     <div class="wmpick" id="hPick">Tap a bar to see that day</div>
     <div class="goalline">Dashed line = your daily goal, <span id="goalMin2">&ndash;</span></div>
 
@@ -1204,6 +1222,27 @@
   }
 
   var viewMonth = new Date();
+  var hSpan = "week";                /* the chart shows a week or a whole month */
+  var viewWeek = new Date();         /* any day inside the week on show */
+  var DAY3 = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+  function wkStartOf(d){             /* weeks run Monday to Sunday */
+    var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+    return x;
+  }
+  function chartDays(){
+    var out = [], i;
+    if (hSpan === "week"){
+      var s0 = wkStartOf(viewWeek);
+      for (i = 0; i < 7; i++) out.push(new Date(s0.getFullYear(), s0.getMonth(), s0.getDate() + i));
+    } else {
+      var y = viewMonth.getFullYear(), m = viewMonth.getMonth();
+      var nd = new Date(y, m + 1, 0).getDate();
+      for (i = 1; i <= nd; i++) out.push(new Date(y, m, i));
+    }
+    return out;
+  }
 
 
   /* Pick a round number to top the axis at, the way a real chart does:
@@ -1256,21 +1295,37 @@
   function renderHistory(){
     renderWeek();
     if (typeof paintBackupAge === "function") paintBackupAge();
-    var y = viewMonth.getFullYear(), m = viewMonth.getMonth();
-    var nd = new Date(y, m + 1, 0).getDate();
-    $("mTitle").textContent = MON[m] + " " + y;
 
-    var i, tot = 0, hit = 0, html = "", listHtml = "", todayK = dayKey();
+    var days = chartDays(), week = (hSpan === "week");
+    var first = days[0], last = days[days.length - 1];
+
+    [].forEach.call($("hSpanPick").querySelectorAll("button"), function(btn){
+      btn.className = (btn.getAttribute("data-span") === hSpan) ? "on" : "";
+    });
+
+    if (week){
+      $("mTitle").textContent = (first.getMonth() === last.getMonth())
+        ? first.getDate() + " \u2013 " + last.getDate() + " " + MON[last.getMonth()].slice(0,3)
+        : first.getDate() + " " + MON[first.getMonth()].slice(0,3) + " \u2013 " +
+          last.getDate() + " " + MON[last.getMonth()].slice(0,3);
+      $("hAxisX").textContent = "This week";
+    } else {
+      $("mTitle").textContent = MON[viewMonth.getMonth()] + " " + viewMonth.getFullYear();
+      $("hAxisX").textContent = "Day of the month";
+    }
+
+    var i, tot = 0, hit = 0, html = "", listHtml = "", axHtml = "", todayK = dayKey();
 
     /* axis runs in whole hours, up to the goal or higher if a day beat it */
     var peak = 0;
-    for (i = 1; i <= nd; i++) peak = Math.max(peak, effMins(dayKey(new Date(y, m, i))));
+    for (i = 0; i < days.length; i++) peak = Math.max(peak, effMins(dayKey(days[i])));
     var hours = Math.max(1, Math.ceil(Math.max(GOAL, peak) / 60));
     var hStep = Math.max(1, Math.ceil(hours / 6));
     hours = Math.ceil(hours / hStep) * hStep;
     var hTop = hours * 60;
-    for (i = 1; i <= nd; i++){
-      var k = y + "-" + (m + 1 < 10 ? "0" : "") + (m + 1) + "-" + (i < 10 ? "0" : "") + i;
+
+    for (i = 0; i < days.length; i++){
+      var d = days[i], k = dayKey(d);
       var h = S.history[k], mn = effMins(k), cls = "col";
       if (h && h.type === "ads") cls += " ads";
       else if (mn >= GOAL){ cls += " hit"; hit++; }
@@ -1279,9 +1334,12 @@
       tot += mn;
       var ht = (h && h.type === "ads") ? 18 : Math.max(2, Math.min(100, (mn / hTop) * 100));
       html += '<div class="' + cls + '" data-hk="' + k + '"><div class="b" style="height:' + ht + '%"></div></div>';
+      axHtml += week
+        ? '<span>' + DAY3[d.getDay()] + '<b>' + d.getDate() + '</b></span>'
+        : '<span>' + d.getDate() + '</span>';
       if (h){
         var lbl = h.type === "ads" ? "Ad day" : (mn >= GOAL ? "Goal met" : "Partial");
-        listHtml += '<div class="row"><span class="t">' + MON[m].slice(0,3) + ' ' + i + '</span>' +
+        listHtml += '<div class="row"><span class="t">' + MON[d.getMonth()].slice(0,3) + ' ' + d.getDate() + '</span>' +
                     '<span class="n">' + lbl + '</span>' +
                     '<span class="d">' + (h.type === "ads" ? "\u2014" : hm(mn)) + '</span></div>';
       }
@@ -1300,7 +1358,8 @@
     var ax = "";
     for (hh = hours; hh >= 0; hh -= hStep) ax += '<span>' + (hh === 0 ? "0" : hh + "h") + '</span>';
     $("hAxis").innerHTML = ax;
-    $("hDays").innerHTML = dayAxis(nd);
+    $("hDays").className = "dayaxis" + (week ? " week" : "");
+    $("hDays").innerHTML = axHtml;
 
     [].forEach.call($("chart").querySelectorAll("[data-hk]"), function(el){
       if (el.getAttribute("data-hk") === hPicked) el.className += " sel";
@@ -1314,12 +1373,16 @@
       });
     });
     $("sHours").textContent = (tot / 60).toFixed(1);
+    $("sHoursLbl").textContent = week ? "Hours this week" : "Hours this month";
     $("sHit").textContent = hit;
     $("sStreak").textContent = streak();
     var ml = $("mList");
     if (ml) ml.innerHTML = listHtml;
+
     var now = new Date();
-    $("nextM").disabled = (y === now.getFullYear() && m >= now.getMonth());
+    $("nextM").disabled = week
+      ? (wkStartOf(viewWeek).getTime() >= wkStartOf(now).getTime())
+      : (viewMonth.getFullYear() === now.getFullYear() && viewMonth.getMonth() >= now.getMonth());
   }
 
 
@@ -2336,43 +2399,59 @@
   }
   function savePlan(){ save(); renderPlan(); }
 
-  /* Dragging by the number. The list redraws as the item moves, so the
-     listeners live on the document and not on the row being replaced. */
-  var dragAt = null;
+  /* Dragging by the number. Nothing is redrawn while a finger is down: the
+     row itself moves in place and the grip keeps the pointer the whole time.
+     Redrawing mid-drag is what stopped this working on a phone before. */
+  var dragRow = null, dragGrip = null;
+
+  function planRows(){
+    return [].slice.call($("planList").querySelectorAll(".pitem"));
+  }
   $("planList").addEventListener("pointerdown", function(e){
     if (!e.target.closest) return;
     var h = e.target.closest("[data-ph]");
     if (!h) return;
-    dragAt = parseInt(h.getAttribute("data-ph"), 10);
+    dragRow = h.closest(".pitem");
+    if (!dragRow) return;
+    dragGrip = h;
+    dragRow.classList.add("lift");
     document.documentElement.classList.add("dragging");
-    renderPlan(dragAt);
+    try { h.setPointerCapture(e.pointerId); } catch(err){}
     e.preventDefault();
   });
-  document.addEventListener("pointermove", function(e){
-    if (dragAt === null) return;
+  $("planList").addEventListener("pointermove", function(e){
+    if (!dragRow) return;
     e.preventDefault();
-    var rows = [].slice.call($("planList").querySelectorAll(".pitem"));
-    if (!rows.length) return;
-    var to = dragAt;
+    /* drop it in front of the first row whose middle sits below the finger,
+       so one long slide lands where you meant, not one row at a time */
+    var rows = planRows().filter(function(r){ return r !== dragRow; });
+    var before = null;
     for (var i = 0; i < rows.length; i++){
-      var r = rows[i].getBoundingClientRect();
-      if (e.clientY < r.bottom){ to = i; break; }
-      to = i;
+      var bb = rows[i].getBoundingClientRect();
+      if (e.clientY < bb.top + bb.height / 2){ before = rows[i]; break; }
     }
-    if (to !== dragAt && S.plan[dragAt]){
-      S.plan.splice(to, 0, S.plan.splice(dragAt, 1)[0]);
-      dragAt = to;
-      renderPlan(to);
-    }
+    if (dragRow.nextElementSibling !== before) $("planList").insertBefore(dragRow, before);
   }, { passive:false });
-  function endDrag(){
-    if (dragAt === null) return;
-    dragAt = null;
+
+  function endDrag(e){
+    if (!dragRow) return;
+    try { if (dragGrip && e && e.pointerId != null) dragGrip.releasePointerCapture(e.pointerId); } catch(err){}
+    var next = [];
+    planRows().forEach(function(n){
+      var g = n.querySelector("[data-ph]");
+      if (!g) return;
+      var i = parseInt(g.getAttribute("data-ph"), 10);
+      if (S.plan[i]) next.push(S.plan[i]);
+    });
+    if (next.length === S.plan.length) S.plan = next;
+    dragRow.classList.remove("lift");
+    dragRow = null; dragGrip = null;
     document.documentElement.classList.remove("dragging");
     savePlan();
   }
-  document.addEventListener("pointerup", endDrag);
-  document.addEventListener("pointercancel", endDrag);
+  $("planList").addEventListener("pointerup", endDrag);
+  $("planList").addEventListener("pointercancel", endDrag);
+  $("planList").addEventListener("lostpointercapture", endDrag);
 
   $("planAdd").addEventListener("click", function(){
     var t = $("planIn").value.trim();
@@ -2422,10 +2501,21 @@
 
 
   $("prevM").addEventListener("click", function(){
-    viewMonth.setMonth(viewMonth.getMonth() - 1); renderHistory();
+    if (hSpan === "week") viewWeek.setDate(viewWeek.getDate() - 7);
+    else viewMonth.setMonth(viewMonth.getMonth() - 1);
+    renderHistory();
   });
   $("nextM").addEventListener("click", function(){
-    viewMonth.setMonth(viewMonth.getMonth() + 1); renderHistory();
+    if (hSpan === "week") viewWeek.setDate(viewWeek.getDate() + 7);
+    else viewMonth.setMonth(viewMonth.getMonth() + 1);
+    renderHistory();
+  });
+  [].forEach.call($("hSpanPick").querySelectorAll("button"), function(btn){
+    btn.addEventListener("click", function(){
+      hSpan = btn.getAttribute("data-span");
+      if (hSpan === "week") viewWeek = new Date(); else viewMonth = new Date();
+      renderHistory();
+    });
   });
 
   /* ---------------- chime + alert banner ---------------- */
