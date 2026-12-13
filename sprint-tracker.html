@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- build 2026-12-13c -->
+<!-- build 2026-12-13d -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -79,8 +79,19 @@
     background:linear-gradient(103deg,var(--mag),var(--violet));
   }
   .plancard{background:var(--panel);border:1px solid var(--line);border-radius:17px;overflow:hidden;}
-  .pitem{display:flex;align-items:flex-start;gap:13px;padding:16px 15px;}
+  .pitem{display:flex;align-items:flex-start;gap:10px;padding:16px 13px;background:var(--panel);}
   .pitem + .pitem{border-top:1px solid var(--line);}
+  /* the number doubles as the grip: press it and slide to reorder */
+  .pnum{
+    flex:0 0 30px;width:30px;padding:3px 0 0;text-align:center;cursor:grab;
+    font-size:14px;font-weight:700;color:var(--label);font-variant-numeric:tabular-nums;
+    touch-action:none;user-select:none;-webkit-user-select:none;
+  }
+  .pitem.done .pnum{color:#9C908C;}
+  .pitem.lift{background:#241620;position:relative;z-index:2;
+              box-shadow:0 10px 22px -10px rgba(0,0,0,.85);}
+  html.dragging{cursor:grabbing;}
+  html.dragging .ptext{user-select:none;-webkit-user-select:none;}
   .pbox{
     flex:0 0 26px;width:26px;height:26px;margin-top:1px;border-radius:7px;
     border:1.5px solid #6B5A64;background:transparent;padding:0;
@@ -381,15 +392,14 @@
     font-variant-numeric:tabular-nums;
   }
   .wmpick.none{color:#AFA29E;}
-  /* Every day gets its own number. Two staggered rows, odds then evens, so
-     each label has twice the room and stays readable at 31 days across. */
+  /* Every day numbered, all on one line. 31 two digit labels across a phone
+     means small type, so it gets the brightest colour to stay legible. */
   .dayaxis{
-    margin:5px 0 0 41px;
-    font-size:10px;color:var(--mute);font-variant-numeric:tabular-nums;
+    display:flex;gap:0;margin:5px 0 0 41px;
+    font-size:8px;letter-spacing:-.4px;color:var(--mute);
+    font-variant-numeric:tabular-nums;
   }
-  .dayrow{display:flex;gap:2px;line-height:1.35;}
-  .dayrow span{flex:1;text-align:center;overflow:visible;white-space:nowrap;}
-  .dayrow.even{color:#A79A96;}
+  .dayaxis span{flex:1;min-width:0;text-align:center;white-space:nowrap;}
   .col.sel .b, .wmchart .c.sel i{
     outline:2px solid var(--cream);outline-offset:1px;
     box-shadow:0 0 12px -2px rgba(243,233,225,.75);
@@ -545,7 +555,7 @@
 
   <div class="tabs">
     <button id="tabToday" class="on">Today</button>
-    <button id="tabPlan">Plan</button>
+    <button id="tabPlan">To do</button>
     <button id="tabHist">History</button>
     <button id="tabWords">Words</button>
   </div>
@@ -1215,13 +1225,9 @@
   }
   /* day numbers under a chart, spaced so they stay legible on a phone */
   function dayAxis(days){
-    var odd = "", even = "";
-    for (var i = 1; i <= days; i++){
-      odd  += '<span>' + (i % 2 ? i : "") + '</span>';
-      even += '<span>' + (i % 2 ? "" : i) + '</span>';
-    }
-    return '<div class="dayrow">' + odd + '</div>' +
-           '<div class="dayrow even">' + even + '</div>';
+    var h = "";
+    for (var i = 1; i <= days; i++) h += '<span>' + i + '</span>';
+    return h;
   }
 
   var hPicked = null;   /* which bar is highlighted */
@@ -2305,10 +2311,12 @@
     return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;")
                     .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
   }
-  function renderPlan(){
+  function renderPlan(lift){
     var list = S.plan || [], html = "";
     list.forEach(function(it, i){
-      html += '<div class="pitem' + (it.d ? ' done' : '') + '">' +
+      html += '<div class="pitem' + (it.d ? ' done' : '') +
+                (i === lift ? ' lift' : '') + '">' +
+                '<span class="pnum" data-ph="' + i + '">' + (i + 1) + '</span>' +
                 '<button class="pbox" data-pt="' + i + '" aria-label="Tick this off">' +
                   (it.d ? '✓' : '') + '</button>' +
                 '<span class="ptext">' + esc(it.t) + '</span>' +
@@ -2327,6 +2335,44 @@
     $("planClear").hidden = (done === 0);
   }
   function savePlan(){ save(); renderPlan(); }
+
+  /* Dragging by the number. The list redraws as the item moves, so the
+     listeners live on the document and not on the row being replaced. */
+  var dragAt = null;
+  $("planList").addEventListener("pointerdown", function(e){
+    if (!e.target.closest) return;
+    var h = e.target.closest("[data-ph]");
+    if (!h) return;
+    dragAt = parseInt(h.getAttribute("data-ph"), 10);
+    document.documentElement.classList.add("dragging");
+    renderPlan(dragAt);
+    e.preventDefault();
+  });
+  document.addEventListener("pointermove", function(e){
+    if (dragAt === null) return;
+    e.preventDefault();
+    var rows = [].slice.call($("planList").querySelectorAll(".pitem"));
+    if (!rows.length) return;
+    var to = dragAt;
+    for (var i = 0; i < rows.length; i++){
+      var r = rows[i].getBoundingClientRect();
+      if (e.clientY < r.bottom){ to = i; break; }
+      to = i;
+    }
+    if (to !== dragAt && S.plan[dragAt]){
+      S.plan.splice(to, 0, S.plan.splice(dragAt, 1)[0]);
+      dragAt = to;
+      renderPlan(to);
+    }
+  }, { passive:false });
+  function endDrag(){
+    if (dragAt === null) return;
+    dragAt = null;
+    document.documentElement.classList.remove("dragging");
+    savePlan();
+  }
+  document.addEventListener("pointerup", endDrag);
+  document.addEventListener("pointercancel", endDrag);
 
   $("planAdd").addEventListener("click", function(){
     var t = $("planIn").value.trim();
