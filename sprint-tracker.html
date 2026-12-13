@@ -13,7 +13,10 @@
   :root{
     --ink:#0B0509; --panel:#170D14; --line:#2E1C26;
     --mag:#C2185B; --rose:#F4A6B8; --gold:#F0C674;
-    --violet:#8B44B8; --teal:#4DD0B1; --cream:#F7EDE6; --mute:#A08C88;
+    --violet:#8B44B8; --teal:#4DD0B1; --cream:#F7EDE6; --mute:#D2C7C3;
+    /* small print and headings read in near white. The gold stays, but only
+       in the bars and dots where it is decoration, never as words. */
+    --label:#FBF2EA;
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
   [hidden]{display:none !important;}
@@ -48,8 +51,8 @@
   /* tabs */
   .tabs{display:flex;gap:7px;margin-bottom:11px;}
   .tabs button{
-    flex:1;padding:9px 4px;border-radius:11px;font-size:10.5px;font-weight:700;
-    letter-spacing:1.6px;text-transform:uppercase;
+    flex:1;padding:9px 3px;border-radius:11px;font-size:11px;font-weight:700;
+    letter-spacing:.6px;text-transform:uppercase;
     background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--mute);
     transition:all .2s;
   }
@@ -59,6 +62,43 @@
     box-shadow:0 5px 18px -6px rgba(194,24,91,.9);
   }
   .view{display:none;} .view.on{display:block;animation:rise .3s ease;}
+
+  /* ---- Plan board: an undated list, ticked off and binned by hand ---- */
+  .planadd{display:flex;gap:8px;margin-bottom:13px;}
+  .planadd input{
+    flex:1;min-width:0;padding:14px 15px;border-radius:13px;
+    background:#150C12;border:1px solid var(--line);color:var(--cream);
+    font-size:16px;font-family:inherit;
+  }
+  .planadd input::placeholder{color:#8E817D;}
+  .planadd input:focus{outline:none;border-color:rgba(244,166,184,.55);}
+  .planadd button{
+    width:52px;flex:0 0 52px;border-radius:13px;font-size:26px;line-height:1;
+    font-weight:400;color:#fff;border:0;
+    background:linear-gradient(103deg,var(--mag),var(--violet));
+  }
+  .plancard{background:var(--panel);border:1px solid var(--line);border-radius:17px;overflow:hidden;}
+  .pitem{display:flex;align-items:flex-start;gap:13px;padding:16px 15px;}
+  .pitem + .pitem{border-top:1px solid var(--line);}
+  .pbox{
+    flex:0 0 26px;width:26px;height:26px;margin-top:1px;border-radius:7px;
+    border:1.5px solid #6B5A64;background:transparent;padding:0;
+    color:#fff;font-size:15px;line-height:1;
+  }
+  .pitem.done .pbox{background:linear-gradient(140deg,var(--mag),var(--violet));border-color:transparent;}
+  .ptext{flex:1;min-width:0;font-size:16px;line-height:1.45;color:var(--cream);
+         word-wrap:break-word;overflow-wrap:break-word;white-space:pre-wrap;}
+  .pitem.done .ptext{color:#9C8F8B;text-decoration:line-through;}
+  .pbin{
+    flex:0 0 36px;width:36px;height:36px;border-radius:10px;padding:0;
+    background:transparent;border:1px solid transparent;color:#A89A96;font-size:17px;line-height:1;
+  }
+  .pbin:active{background:rgba(226,75,74,.16);border-color:rgba(226,75,74,.45);color:#FFB4B4;}
+  .planempty{padding:30px 20px;text-align:center;color:var(--mute);font-size:14.5px;line-height:1.6;}
+  .planfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;
+            margin-top:13px;font-size:13px;color:var(--mute);}
+  .planclear{background:none;border:0;padding:6px 2px;color:var(--label);
+             font-size:13px;font-family:inherit;text-decoration:underline;}
   @keyframes rise{from{opacity:0;transform:translateY(7px);}to{opacity:1;transform:none;}}
 
   /* hero with gradient piping */
@@ -145,7 +185,7 @@
     box-shadow:0 0 14px rgba(244,166,184,.55);
   }
   .finish{font-size:12px;color:var(--mute);margin-top:7px;text-align:center;}
-  .finish b{color:var(--gold);font-variant-numeric:tabular-nums;}
+  .finish b{color:var(--label);font-variant-numeric:tabular-nums;}
 
   h2{
     font-size:10.5px;letter-spacing:3.5px;text-transform:uppercase;font-weight:700;
@@ -168,7 +208,7 @@
   .row.cur{background:linear-gradient(100deg,rgba(194,24,91,.30),rgba(139,68,184,.14));}
   .row.cur::before{background:linear-gradient(180deg,var(--gold),var(--rose));
     box-shadow:0 0 10px rgba(244,166,184,.9);}
-  .row .t{width:74px;font-size:13.5px;color:var(--gold);font-variant-numeric:tabular-nums;font-weight:600;}
+  .row .t{width:74px;font-size:13.5px;color:var(--label);font-variant-numeric:tabular-nums;font-weight:600;}
   .row.work .t{color:var(--rose);}
   .row .n{flex:1;font-size:16px;}
   .row .n em{font-style:normal;display:block;font-size:11.5px;color:#8E7C78;margin-top:2px;}
@@ -203,12 +243,12 @@
   .ctrl.small button{padding:8px 4px;font-size:9.5px;letter-spacing:1px;}
   .adbtn-inline{
     background:rgba(240,198,116,.07) !important;
-    border-color:rgba(240,198,116,.34) !important;color:var(--gold) !important;
+    border-color:rgba(240,198,116,.34) !important;color:var(--label) !important;
   }
   .adbtn{
     width:100%;margin-top:10px;padding:10px;border-radius:12px;font-size:10.5px;
     font-weight:700;letter-spacing:1.3px;text-transform:uppercase;
-    background:rgba(240,198,116,.07);border:1px solid rgba(240,198,116,.34);color:var(--gold);
+    background:rgba(240,198,116,.07);border:1px solid rgba(240,198,116,.34);color:var(--label);
   }
   .adbtn:active{transform:scale(.98);}
 
@@ -221,7 +261,7 @@
   .weekcard::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;
     background:linear-gradient(90deg,var(--violet),var(--mag) 45%,var(--gold));}
   .wkhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;}
-  .wklabel{font-size:9.5px;letter-spacing:2.4px;text-transform:uppercase;font-weight:700;color:var(--gold);}
+  .wklabel{font-size:11.5px;letter-spacing:1.2px;text-transform:uppercase;font-weight:700;color:var(--label);}
   .wkrange{font-size:11px;color:#8E7C78;}
   .wkfig{display:flex;align-items:baseline;margin-bottom:9px;}
   .wkfig b{font-size:34px;font-weight:700;color:var(--cream);font-variant-numeric:tabular-nums;letter-spacing:-.5px;}
@@ -236,10 +276,10 @@
   .wkday .dl{font-size:8.5px;color:#6E5E5A;letter-spacing:.5px;}
   .wkstat{font-size:12px;margin-top:11px;color:var(--mute);text-align:center;}
   .wkstat.met{color:var(--teal);font-weight:600;}
-  .wkstat b{color:var(--gold);font-variant-numeric:tabular-nums;}
+  .wkstat b{color:var(--label);font-variant-numeric:tabular-nums;}
   .mnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
   .mnav button{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.05);
-    border:1px solid var(--line);font-size:20px;color:var(--gold);}
+    border:1px solid var(--line);font-size:20px;color:var(--label);}
   .mnav button:disabled{opacity:.22;}
   .mtitle{font-size:20px;font-family:Georgia,serif;color:#fff;}
 
@@ -254,7 +294,7 @@
   .stat.hit::after{background:linear-gradient(90deg,var(--mag),var(--rose));}
   .stat.streak::after{background:linear-gradient(90deg,var(--rose),var(--gold));}
   .stat b{display:block;font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;margin-bottom:3px;color:#fff;}
-  .stat.hit b{color:var(--rose);} .stat.streak b{color:var(--gold);}
+  .stat.hit b{color:var(--label);} .stat.streak b{color:var(--label);}
   .stat span{font-size:9.5px;letter-spacing:1.2px;text-transform:uppercase;color:#8E7C78;}
 
   .chart{flex:1;position:relative;
@@ -289,7 +329,7 @@
   /* backup */
   .synclead{font-size:13px;line-height:1.6;color:var(--mute);margin-bottom:18px;}
   .field{margin-bottom:12px;}
-  .field label{display:block;font-size:9.5px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:6px;font-weight:700;}
+  .field label{display:block;font-size:11.5px;letter-spacing:1px;text-transform:uppercase;color:var(--label);margin-bottom:6px;font-weight:700;}
   .field label em{font-style:normal;color:#8E7C78;letter-spacing:.4px;text-transform:none;font-size:11px;margin-left:6px;font-weight:400;}
   .field input{width:100%;padding:13px 14px;border-radius:12px;
     background:rgba(255,255,255,.04);border:1px solid var(--line);
@@ -311,7 +351,7 @@
   }
   .whero::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;
     background:linear-gradient(90deg,var(--teal),var(--rose) 50%,var(--gold));}
-  .whlabel{font-size:9.5px;letter-spacing:2.4px;text-transform:uppercase;font-weight:700;color:var(--gold);margin-bottom:5px;}
+  .whlabel{font-size:11.5px;letter-spacing:1.2px;text-transform:uppercase;font-weight:700;color:var(--label);margin-bottom:5px;}
   .whfig b{font-size:40px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-1px;line-height:1;}
   .whsub{font-size:12.5px;color:var(--mute);margin:7px 0 11px;}
   .whsub b{color:var(--rose);font-variant-numeric:tabular-nums;}
@@ -322,7 +362,7 @@
   }
   .wrow::before{content:'';position:absolute;left:0;top:7px;bottom:7px;width:3px;
     border-radius:99px;background:linear-gradient(180deg,var(--rose),var(--mag));}
-  .wrow .wn{width:22px;font-size:12px;font-weight:700;color:var(--gold);}
+  .wrow .wn{width:26px;font-size:13px;font-weight:700;color:var(--label);}
   .wrow .wt{flex:1;font-size:12.5px;color:#C4B2AC;font-variant-numeric:tabular-nums;}
   .wrow .ww{font-size:16px;font-weight:700;color:var(--cream);font-variant-numeric:tabular-nums;}
   .wrow .wr{width:74px;text-align:right;font-size:11px;color:#8E7C78;font-variant-numeric:tabular-nums;}
@@ -340,11 +380,15 @@
     font-variant-numeric:tabular-nums;
   }
   .wmpick.none{color:#6E5E5A;}
+  /* Every day gets its own number. Two staggered rows, odds then evens, so
+     each label has twice the room and stays readable at 31 days across. */
   .dayaxis{
-    display:flex;gap:2px;margin:5px 0 0 41px;
-    font-size:8.5px;color:#6E5E5A;font-variant-numeric:tabular-nums;
+    margin:5px 0 0 41px;
+    font-size:10px;color:var(--mute);font-variant-numeric:tabular-nums;
   }
-  .dayaxis span{flex:1;text-align:center;overflow:visible;white-space:nowrap;}
+  .dayrow{display:flex;gap:2px;line-height:1.35;}
+  .dayrow span{flex:1;text-align:center;overflow:visible;white-space:nowrap;}
+  .dayrow.even{color:#A79A96;}
   .col.sel .b, .wmchart .c.sel i{
     outline:2px solid var(--cream);outline-offset:1px;
     box-shadow:0 0 12px -2px rgba(243,233,225,.75);
@@ -374,7 +418,7 @@
   .w7 .d .fill{width:100%;border-radius:4px 4px 0 0;background:linear-gradient(180deg,var(--rose),#7E2545);min-height:2px;}
   .w7 .d .n{font-size:9px;color:#8E7C78;margin-top:4px;font-variant-numeric:tabular-nums;}
   .w7 .d .l{font-size:8.5px;color:#6E5E5A;}
-  .w7 .d.today .l{color:var(--gold);font-weight:700;}
+  .w7 .d.today .l{color:var(--label);font-weight:700;}
   .w7 .d.today .fill{outline:1.5px solid var(--gold);outline-offset:1px;}
   .rateout{
     text-align:center;font-size:14px;color:var(--mute);
@@ -390,13 +434,13 @@
     background:rgba(240,198,116,.07);border:1px solid rgba(240,198,116,.22);
     border-radius:10px;padding:10px 11px;margin:2px 0 10px;
   }
-  .ghnote b{color:var(--gold);}
+  .ghnote b{color:var(--label);}
   .adbtn.quiet{color:#8E7C78;letter-spacing:1.2px;}
   .adbtn.due{
-    color:var(--gold);border-color:rgba(240,198,116,.45);background:rgba(240,198,116,.10);
+    color:var(--label);border-color:rgba(240,198,116,.45);background:rgba(240,198,116,.10);
   }
   .ctrl.small button.due{
-    color:var(--gold);border-color:rgba(240,198,116,.45);background:rgba(240,198,116,.10);
+    color:var(--label);border-color:rgba(240,198,116,.45);background:rgba(240,198,116,.10);
   }
   .ghbtn{
     width:100%;margin-top:14px;padding:11px;border-radius:12px;font-size:10.5px;
@@ -408,7 +452,7 @@
   .syncstat.ok{color:var(--teal);} .syncstat.err{color:#FF6B5E;}
   .steps{margin:0 0 18px 18px;}
   .steps li{font-size:13.5px;line-height:1.6;color:#C4B2AC;margin-bottom:9px;}
-  .steps code{background:rgba(240,198,116,.12);padding:2px 6px;border-radius:5px;font-size:12px;color:var(--gold);}
+  .steps code{background:rgba(240,198,116,.12);padding:2px 6px;border-radius:5px;font-size:12px;color:var(--label);}
   .steps b{color:#fff;}
   .flash{position:fixed;inset:0;z-index:190;pointer-events:none;opacity:0;
     background:
@@ -500,6 +544,7 @@
 
   <div class="tabs">
     <button id="tabToday" class="on">Today</button>
+    <button id="tabPlan">Plan</button>
     <button id="tabHist">History</button>
     <button id="tabWords">Words</button>
   </div>
@@ -593,6 +638,21 @@
     <p class="tallysub" id="tallySub">Tap a sprint to put its word count in.</p>
   </div>
 
+  <div class="view" id="viewPlan" hidden>
+    <div class="planadd">
+      <input type="text" id="planIn" maxlength="400" autocomplete="off"
+             placeholder="What needs doing?">
+      <button id="planAdd" aria-label="Add to the list">+</button>
+    </div>
+
+    <div class="plancard" id="planList"></div>
+
+    <div class="planfoot">
+      <span id="planCount">Nothing on the list yet</span>
+      <button class="planclear" id="planClear" hidden>Clear the ticked ones</button>
+    </div>
+  </div>
+
   <div class="view" id="viewHist">
     <div class="weekcard">
       <div class="wkhead">
@@ -614,9 +674,9 @@
     </div>
 
     <div class="stats">
-      <div class="stat"><b id="sHours">0</b><span>Hours</span></div>
-      <div class="stat hit"><b id="sHit">0</b><span>At goal</span></div>
-      <div class="stat streak"><b id="sStreak">0</b><span>Streak</span></div>
+      <div class="stat"><b id="sHours">0</b><span>Hours this month</span></div>
+      <div class="stat hit"><b id="sHit">0</b><span>Days at goal</span></div>
+      <div class="stat streak"><b id="sStreak">0</b><span>Days in a row</span></div>
     </div>
 
     <div class="axtitle y">Hours written</div>
@@ -646,10 +706,10 @@
     <button class="adbtn quiet" id="csvShareBtn">Send it by email</button>
     <div class="syncstat" id="csvStat"></div>
 
-    <h2 style="margin-top:22px">Backup</h2>
-    <p class="bknote">A backup is the whole app in one file, for putting everything back if a phone dies. It is not for reading.</p>
-    <button class="adbtn quiet" id="expBtn">Save a backup</button>
-    <button class="adbtn quiet" id="impBtn">Restore from a backup file</button>
+    <div class="ctrl small" style="margin-top:16px">
+      <button id="expBtn">Back up</button>
+      <button id="impBtn">Restore</button>
+    </div>
     <input type="file" id="impFile" accept=".json,application/json" hidden>
     <div class="syncstat" id="bkStat"></div>
 
@@ -850,6 +910,7 @@
   if (!S.session.absorbed) S.session.absorbed = [];
   if (!S.session.alerted) S.session.alerted = [];
   if (!S.words) S.words = {};
+  if (!S.plan)  S.plan  = [];        /* the Plan board: undated, just a list */
 
 
   /* ---- data survival across app updates ----
@@ -1153,12 +1214,13 @@
   }
   /* day numbers under a chart, spaced so they stay legible on a phone */
   function dayAxis(days){
-    var h = "";
+    var odd = "", even = "";
     for (var i = 1; i <= days; i++){
-      var show = (i === 1 || i % 5 === 0);
-      h += '<span>' + (show ? i : "") + '</span>';
+      odd  += '<span>' + (i % 2 ? i : "") + '</span>';
+      even += '<span>' + (i % 2 ? "" : i) + '</span>';
     }
-    return h;
+    return '<div class="dayrow">' + odd + '</div>' +
+           '<div class="dayrow even">' + even + '</div>';
   }
 
   var hPicked = null;   /* which bar is highlighted */
@@ -2234,7 +2296,68 @@
     if (!$("wsMins").value) $("wsMins").value = PLAN[0].m;
   });
 
+  /* ---------------- plan board ----------------
+     A plain list that belongs to no date. Type a line, tick it when it is
+     done, bin it when it is not wanted. Nothing here touches the sprints. */
+
+  function esc(t){
+    return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+                    .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+  function renderPlan(){
+    var list = S.plan || [], html = "";
+    list.forEach(function(it, i){
+      html += '<div class="pitem' + (it.d ? ' done' : '') + '">' +
+                '<button class="pbox" data-pt="' + i + '" aria-label="Tick this off">' +
+                  (it.d ? '✓' : '') + '</button>' +
+                '<span class="ptext">' + esc(it.t) + '</span>' +
+                '<button class="pbin" data-pd="' + i + '" aria-label="Delete this">✕</button>' +
+              '</div>';
+    });
+    if (!html){
+      html = '<p class="planempty">Nothing on the list.<br>' +
+             'Type what you have to do and tap the plus.</p>';
+    }
+    $("planList").innerHTML = html;
+
+    var done = list.filter(function(it){ return it.d; }).length;
+    $("planCount").textContent = !list.length ? "Nothing on the list yet"
+      : done + " of " + list.length + " done";
+    $("planClear").hidden = (done === 0);
+  }
+  function savePlan(){ save(); renderPlan(); }
+
+  $("planAdd").addEventListener("click", function(){
+    var t = $("planIn").value.trim();
+    if (!t) { $("planIn").focus(); return; }
+    S.plan.push({ t:t, d:false });
+    $("planIn").value = "";
+    savePlan();
+  });
+  $("planIn").addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ e.preventDefault(); $("planAdd").click(); }
+  });
+  $("planList").addEventListener("click", function(e){
+    if (!e.target.closest) return;
+    var tick = e.target.closest("[data-pt]");
+    if (tick){
+      var i = parseInt(tick.getAttribute("data-pt"), 10);
+      if (S.plan[i]){ S.plan[i].d = !S.plan[i].d; savePlan(); }
+      return;
+    }
+    var bin = e.target.closest("[data-pd]");
+    if (bin){
+      var j = parseInt(bin.getAttribute("data-pd"), 10);
+      if (S.plan[j]){ S.plan.splice(j, 1); savePlan(); }
+    }
+  });
+  $("planClear").addEventListener("click", function(){
+    S.plan = S.plan.filter(function(it){ return !it.d; });
+    savePlan();
+  });
+
   var TABS = [["tabToday","viewToday",null],
+              ["tabPlan","viewPlan",function(){ renderPlan(); }],
               ["tabHist","viewHist",function(){ renderHistory(); fillCsvMonths(); }],
               ["tabWords","viewWords",function(){ wView = dayKey(); renderWords(); }]];
   function showTab(id){
@@ -2620,37 +2743,20 @@
     return Math.round((now - then) / 86400000);
   }
 
-  function paintBackupAge(){
-    /* render() repaints this every second while History is open. Don't wipe a
-       message she has only just been shown. */
-    if (Date.now() < bkHold) return;
-    var b = $("expBtn"), n = daysSinceBackup();
-    var logged = Object.keys(S.history).length + Object.keys(S.words).length;
-    if (logged === 0){ b.textContent = "Save a backup"; b.className = "adbtn"; return; }
-    if (n === null){
-      b.textContent = "Save a backup";
-      b.className = "adbtn due";
-      bkStat("You have never backed up. One tap protects everything.", "");
-    } else if (n >= 14){
-      b.textContent = "Back up \u00b7 " + n + "d ago";
-      b.className = "adbtn due";
-      bkStat("Last backup was " + n + " days ago.", "");
-    } else {
-      b.textContent = "Save a backup";
-      b.className = "adbtn";
-      bkStat("Backed up " + (n === 0 ? "today" : n + (n === 1 ? " day" : " days") + " ago") + ".", "ok");
-    }
-  }
+  /* The backup buttons are gone from the page. Saving happens on its own and
+     the spreadsheet is the copy she keeps, so there is nothing to nag about. */
+  function paintBackupAge(){ }
 
   var bkHold = 0;
   function bkStat(msg, kind, hold){
     var el = $("bkStat");
+    if (!el) return;
     el.textContent = msg || "";
     el.className = "syncstat" + (kind ? " " + kind : "");
     if (hold) bkHold = Date.now() + 12000;   /* let her actually read the result */
   }
 
-  $("expBtn").addEventListener("click", function(){
+  if ($("expBtn")) $("expBtn").addEventListener("click", function(){
     try {
       var payload = {
         app: "sprints",
@@ -2782,7 +2888,7 @@
             f.name + " from your downloads.", "");
   });
 
-  $("impBtn").addEventListener("click", function(){ $("impFile").click(); });
+  if ($("impBtn")) $("impBtn").addEventListener("click", function(){ $("impFile").click(); });
 
   $("impFile").addEventListener("change", function(){
     var f = $("impFile").files && $("impFile").files[0];
