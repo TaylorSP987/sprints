@@ -2441,9 +2441,12 @@
 
   function endDrag(e){
     if (!dragRow) return;
-    /* where the finger left the screen wins, not wherever the last move got to.
-       A tap never moved, so a tap never reorders anything. */
-    if (dragMoved && e && e.type === "pointerup") placeAt(e.clientY);
+    /* Where the finger left the screen wins, not wherever the last move got
+       to. Chrome sends lostpointercapture before pointerup, so take the
+       position from whichever of them arrives first. A tap never moved, so a
+       tap never reorders anything. */
+    if (dragMoved && e && e.type !== "pointercancel" &&
+        typeof e.clientY === "number" && isFinite(e.clientY)) placeAt(e.clientY);
     try { if (dragGrip && e && e.pointerId != null) dragGrip.releasePointerCapture(e.pointerId); } catch(err){}
     var next = [];
     planRows().forEach(function(n){
