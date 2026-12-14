@@ -87,6 +87,7 @@
     border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.04);
     font-size:14px;font-weight:700;color:var(--label);font-variant-numeric:tabular-nums;
     touch-action:none;user-select:none;-webkit-user-select:none;
+    -webkit-touch-callout:none;
   }
   .pitem.done .pnum{color:#9C908C;}
   .pitem.lift{background:#241620;position:relative;z-index:2;
@@ -108,7 +109,8 @@
   }
   .pbin:active{background:rgba(226,75,74,.16);border-color:rgba(226,75,74,.45);color:#FFB4B4;}
   .planempty{padding:30px 20px;text-align:center;color:var(--mute);font-size:14.5px;line-height:1.6;}
-  .planfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  .phint{display:block;margin-top:3px;font-size:11px;color:#A99D99;}
+  .planfoot{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
             margin-top:13px;font-size:13px;color:var(--mute);}
   .planclear{background:none;border:0;padding:6px 2px;color:var(--label);
              font-size:13px;font-family:inherit;text-decoration:underline;}
@@ -291,6 +293,8 @@
   .wkstat.met{color:var(--teal);font-weight:600;}
   .wkstat b{color:var(--label);font-variant-numeric:tabular-nums;}
   .mnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+  /* the period reads under the chart it belongs to */
+  .mnav.under{margin:9px 0 2px;}
   .mnav button{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.05);
     border:1px solid var(--line);font-size:20px;color:var(--label);}
   .mnav button:disabled{opacity:.22;}
@@ -325,7 +329,6 @@
   /* what each axis actually measures */
   .axtitle{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--mute);}
   .axtitle.y{margin:0 0 5px 0;}
-  .axtitle.x{text-align:center;margin:3px 0 0 41px;}
   .col{flex:1;min-width:7px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;}
   .col .b{width:100%;border-radius:3px 3px 0 0;background:#2E1C26;min-height:2px;transition:height .4s;}
   .col.hit .b{background:linear-gradient(180deg,var(--gold),var(--rose) 35%,var(--mag));
@@ -334,10 +337,7 @@
   .col.ads .b{background:linear-gradient(180deg,var(--gold),#8A6B2E);}
   .col.today .b{outline:1.5px solid var(--gold);outline-offset:1px;}
   .col .lab{font-size:8px;color:#AFA29E;margin-top:5px;font-variant-numeric:tabular-nums;height:11px;}
-  .goalline{font-size:12px;color:var(--mute);margin-top:10px;text-align:right;}
 
-  .legend{display:flex;gap:13px;flex-wrap:wrap;margin-top:16px;font-size:12.5px;color:var(--mute);}
-  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle;}
 
   /* backup */
   .synclead{font-size:13px;line-height:1.6;color:var(--mute);margin-bottom:18px;}
@@ -692,12 +692,6 @@
       <div class="wkstat" id="wkStat">&mdash;</div>
     </div>
 
-    <div class="mnav">
-      <button id="prevM">&lsaquo;</button>
-      <span class="mtitle" id="mTitle">&mdash;</span>
-      <button id="nextM">&rsaquo;</button>
-    </div>
-
     <div class="stats">
       <div class="stat"><b id="sHours">0</b><span id="sHoursLbl">Hours this week</span></div>
       <div class="stat hit"><b id="sHit">0</b><span>Days at goal</span></div>
@@ -714,16 +708,12 @@
       <div class="chart" id="chart"></div>
     </div>
     <div class="dayaxis" id="hDays"></div>
-    <div class="axtitle x" id="hAxisX">Day of the month</div>
-    <div class="wmpick" id="hPick">Tap a bar to see that day</div>
-    <div class="goalline">Dashed line = your daily goal, <span id="goalMin2">&ndash;</span></div>
-
-    <div class="legend">
-      <span><i style="background:linear-gradient(180deg,#F0C674,#C2185B)"></i>Goal met</span>
-      <span><i style="background:linear-gradient(180deg,#F4A6B8,#8E2A4C)"></i>Partial</span>
-      <span><i style="background:linear-gradient(180deg,#F0C674,#8A6B2E)"></i>Ad day</span>
-      <span><i style="background:#2E1C26"></i>Nothing</span>
+    <div class="mnav under">
+      <button id="prevM">&lsaquo;</button>
+      <span class="mtitle" id="mTitle">&mdash;</span>
+      <button id="nextM">&rsaquo;</button>
     </div>
+    <div class="wmpick" id="hPick">Tap a bar to see that day</div>
 
     <button class="adbtn" id="editDayBtn">Log or fix a day's time</button>
     <h2 style="margin-top:22px">Spreadsheet</h2>
@@ -762,18 +752,17 @@
 
     <button class="adbtn" id="addWordBtn">Add a session</button>
 
-    <div class="mnav" style="margin-top:20px">
-      <button id="wmPrev">&lsaquo;</button>
-      <span id="wmLabel">&mdash;</span>
-      <button id="wmNext">&rsaquo;</button>
-    </div>
     <div class="axtitle y">Words written</div>
     <div class="wmwrap">
       <div class="wmaxis"><span id="wmMax">&mdash;</span><span id="wmMid">&mdash;</span><span>0</span></div>
       <div class="wmchart" id="wmChart"></div>
     </div>
     <div class="dayaxis" id="wmDays"></div>
-    <div class="axtitle x">Day of the month</div>
+    <div class="mnav under">
+      <button id="wmPrev">&lsaquo;</button>
+      <span id="wmLabel">&mdash;</span>
+      <button id="wmNext">&rsaquo;</button>
+    </div>
     <div class="wmpick" id="wmPick">Tap a bar to see that day</div>
     <div class="wmstat" id="wmStat">&mdash;</div>
   </div>
@@ -1308,10 +1297,8 @@
         ? first.getDate() + " \u2013 " + last.getDate() + " " + MON[last.getMonth()].slice(0,3)
         : first.getDate() + " " + MON[first.getMonth()].slice(0,3) + " \u2013 " +
           last.getDate() + " " + MON[last.getMonth()].slice(0,3);
-      $("hAxisX").textContent = "This week";
     } else {
       $("mTitle").textContent = MON[viewMonth.getMonth()] + " " + viewMonth.getFullYear();
-      $("hAxisX").textContent = "Day of the month";
     }
 
     var i, tot = 0, hit = 0, html = "", listHtml = "", axHtml = "", todayK = dayKey();
@@ -1414,8 +1401,6 @@
 
   var goalLabel = document.getElementById("goalMin");
   if (goalLabel) goalLabel.textContent = hm(GOAL);
-  var goalLabel2 = document.getElementById("goalMin2");
-  if (goalLabel2) goalLabel2.textContent = hm(GOAL);
   var logPh = document.getElementById("logMins");
   if (logPh) logPh.placeholder = GOAL;
 
@@ -2393,77 +2378,106 @@
     $("planList").innerHTML = html;
 
     var done = list.filter(function(it){ return it.d; }).length;
-    $("planCount").textContent = !list.length ? "Nothing on the list yet"
-      : done + " of " + list.length + " done";
+    $("planCount").innerHTML = !list.length ? "Nothing on the list yet"
+      : done + " of " + list.length + " done" +
+        (list.length > 1 ? '<span class="phint">Hold a number and slide to move it</span>' : "");
     $("planClear").hidden = (done === 0);
   }
   function savePlan(){ save(); renderPlan(); }
 
-  /* Dragging by the number. Nothing is redrawn while a finger is down: the
-     row itself moves in place and the grip keeps the pointer the whole time.
-     Redrawing mid-drag is what stopped this working on a phone before. */
-  var dragRow = null, dragGrip = null, dragMoved = false;
+  /* Dragging by the number. Nothing in the list is moved or redrawn while a
+     finger is down: the row slides under the finger on a transform, the rows
+     it passes shuffle aside, and the new order is written once on release.
+     Re-ordering as you go is what broke this on a phone. Moving the very
+     element the finger is holding can drop the touch, and every row below it
+     jumps the moment the first swap happens, so the finger is chasing a list
+     that keeps moving. Here the positions are measured once, when the press
+     starts, and those numbers never move. */
+  var dragRow = null, dragFrom = -1, dragTo = -1, dragMoved = false;
+  var dragRects = [], dragStartY = 0, dragH = 0, dragId = null;
 
   function planRows(){
     return [].slice.call($("planList").querySelectorAll(".pitem"));
   }
-  $("planList").addEventListener("pointerdown", function(e){
+  function pageY(e){ return e.clientY + (window.pageYOffset || 0); }
+
+  function dragStart(e){
     if (!e.target.closest) return;
     var h = e.target.closest("[data-ph]");
     if (!h) return;
-    dragRow = h.closest(".pitem");
-    if (!dragRow) return;
-    dragGrip = h;
-    dragMoved = false;
+    var row = h.closest(".pitem");
+    if (!row) return;
+    var rows = planRows();
+    dragFrom = rows.indexOf(row);
+    if (dragFrom < 0) return;
+
+    dragRow = row; dragTo = dragFrom; dragMoved = false; dragId = e.pointerId;
+    dragStartY = pageY(e);
+    var off = window.pageYOffset || 0;
+    dragRects = rows.map(function(r){
+      var bb = r.getBoundingClientRect();
+      return { mid: bb.top + off + bb.height / 2, h: bb.height };
+    });
+    dragH = dragRects[dragFrom].h;
+
+    rows.forEach(function(r){ r.style.transition = "none"; });
     dragRow.classList.add("lift");
     document.documentElement.classList.add("dragging");
-    try { h.setPointerCapture(e.pointerId); } catch(err){}
-    e.preventDefault();
-  });
-  /* put the row in front of the first one whose middle sits below the finger,
-     so a long slide lands where you meant rather than one row at a time */
-  function placeAt(y){
-    if (!dragRow || typeof y !== "number") return;
-    var rows = planRows().filter(function(r){ return r !== dragRow; });
-    var before = null;
-    for (var i = 0; i < rows.length; i++){
-      var bb = rows[i].getBoundingClientRect();
-      if (y < bb.top + bb.height / 2){ before = rows[i]; break; }
-    }
-    if (dragRow.nextElementSibling !== before) $("planList").insertBefore(dragRow, before);
-  }
-  $("planList").addEventListener("pointermove", function(e){
-    if (!dragRow) return;
-    e.preventDefault();
-    dragMoved = true;
-    placeAt(e.clientY);
-  }, { passive:false });
 
-  function endDrag(e){
-    if (!dragRow) return;
-    /* Where the finger left the screen wins, not wherever the last move got
-       to. Chrome sends lostpointercapture before pointerup, so take the
-       position from whichever of them arrives first. A tap never moved, so a
-       tap never reorders anything. */
-    if (dragMoved && e && e.type !== "pointercancel" &&
-        typeof e.clientY === "number" && isFinite(e.clientY)) placeAt(e.clientY);
-    try { if (dragGrip && e && e.pointerId != null) dragGrip.releasePointerCapture(e.pointerId); } catch(err){}
-    var next = [];
-    planRows().forEach(function(n){
-      var g = n.querySelector("[data-ph]");
-      if (!g) return;
-      var i = parseInt(g.getAttribute("data-ph"), 10);
-      if (S.plan[i]) next.push(S.plan[i]);
-    });
-    if (next.length === S.plan.length) S.plan = next;
-    dragRow.classList.remove("lift");
-    dragRow = null; dragGrip = null; dragMoved = false;
-    document.documentElement.classList.remove("dragging");
-    savePlan();
+    /* on the document, not the list: even if the browser takes the pointer
+       away mid slide, the finger is still tracked and the drop still lands */
+    document.addEventListener("pointermove", dragMove, { passive:false });
+    document.addEventListener("pointerup", dragEnd);
+    document.addEventListener("pointercancel", dragEnd);
+    e.preventDefault();
   }
-  $("planList").addEventListener("pointerup", endDrag);
-  $("planList").addEventListener("pointercancel", endDrag);
-  $("planList").addEventListener("lostpointercapture", endDrag);
+
+  /* which slot the finger is over, measured against where the rows sat when
+     the press began, so there is nothing to chase */
+  function slotFor(y){
+    var to = dragFrom;
+    for (var i = 0; i < dragRects.length; i++){
+      if (i === dragFrom) continue;
+      if (i < dragFrom){ if (y < dragRects[i].mid) return i; }
+      else if (y > dragRects[i].mid) to = i;
+    }
+    return to;
+  }
+
+  function dragMove(e){
+    if (!dragRow || e.pointerId !== dragId) return;
+    e.preventDefault();
+    var y = pageY(e), dy = y - dragStartY;
+    if (!dragMoved && Math.abs(dy) < 4) return;      /* a tap is not a drag */
+    dragMoved = true;
+    dragRow.style.transform = "translateY(" + dy + "px)";
+    dragTo = slotFor(y);
+    var rows = planRows();
+    for (var i = 0; i < rows.length; i++){
+      if (i === dragFrom) continue;
+      var shift = 0;
+      if (dragTo > dragFrom && i > dragFrom && i <= dragTo) shift = -dragH;
+      if (dragTo < dragFrom && i >= dragTo && i < dragFrom) shift = dragH;
+      rows[i].style.transition = "transform .14s ease";
+      rows[i].style.transform = shift ? "translateY(" + shift + "px)" : "";
+    }
+  }
+
+  function dragEnd(e){
+    if (!dragRow) return;
+    document.removeEventListener("pointermove", dragMove);
+    document.removeEventListener("pointerup", dragEnd);
+    document.removeEventListener("pointercancel", dragEnd);
+    planRows().forEach(function(r){ r.style.transform = ""; r.style.transition = ""; });
+    dragRow.classList.remove("lift");
+    document.documentElement.classList.remove("dragging");
+    var moved = dragMoved && dragTo !== dragFrom &&
+                (!e || e.type !== "pointercancel") && !!S.plan[dragFrom];
+    if (moved) S.plan.splice(dragTo, 0, S.plan.splice(dragFrom, 1)[0]);
+    dragRow = null; dragFrom = -1; dragTo = -1; dragMoved = false; dragId = null;
+    if (moved) savePlan(); else renderPlan();
+  }
+  $("planList").addEventListener("pointerdown", dragStart);
 
   $("planAdd").addEventListener("click", function(){
     var t = $("planIn").value.trim();
