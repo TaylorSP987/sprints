@@ -2218,6 +2218,35 @@
   }
   function closeTrack(){ $("trackModal").hidden = true; }
 
+  /* ---- logging a sprint the timer never got to ----
+     Saying "sprint 1 took 50 minutes" is saying sprint 1 is finished. So the
+     clock moves past it, to the next writing sprint, and those minutes go on
+     the day. Without this, Start hands back the very sprint just accounted
+     for. A sprint that is running now, or one the timer has already been
+     through, is left where it is: its minutes are on the clock already and
+     only the words are new. */
+  function settleUpTo(lastWorkNo){
+    var k, target = -1;
+    for (k = 0; k < PLAN.length; k++){
+      if (PLAN[k].work && workNo(k) === lastWorkNo){ target = k; break; }
+    }
+    if (target < 0) return false;
+    if (Q.i > target) return false;    /* been through it */
+    if (onSprintNow()) return false;   /* a sprint is counting: never yank it away */
+
+    for (k = 0; k <= target; k++){
+      if (!PLAN[k].work) continue;
+      var wn = workNo(k), rec = sprintRec(wn);
+      /* one entry can cover a stretch: its minutes sit on the sprint it starts
+         at, and sprints passed over without a word of their own count nothing */
+      Q.actual[k] = (rec && (rec.n | 0) === wn) ? sessionMins(rec) : 0;
+    }
+    Q.i = target + 1;
+    while (Q.i < PLAN.length && !PLAN[Q.i].work) Q.i++;   /* that break has gone by too */
+    Q.blockStart = null; Q.pausedMs = 0; Q.paused = null;
+    return true;
+  }
+
   function saveTrack(){
     var n = parseInt($("tkWords").value, 10);
     if ($("tkWords").value.trim() === "") n = 0;   /* outlining and the like has no words */
@@ -2235,11 +2264,15 @@
       S.words[d].push(fresh);
     }
     S.words[d].sort(function(a, b){ return (a.n || 0) - (b.n || 0); });
+    var moved = settleUpTo(last);
     save();
     render();
     if ($("viewWords").className.indexOf("on") > -1) renderWords();
-    tkMsg("Saved", true);
-    setTimeout(closeTrack, 650);
+    /* say what the clock moved to, so Start never comes as a surprise */
+    tkMsg(moved
+      ? "Saved. " + (Q.i < PLAN.length ? PLAN[Q.i].n + " is next." : "That is the day done.")
+      : "Saved", true);
+    setTimeout(closeTrack, moved ? 1300 : 650);
   }
 
   function clearTrack(){
