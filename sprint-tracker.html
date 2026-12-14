@@ -111,8 +111,8 @@
   /* a ticked line is readable again while you are changing it */
   .pitem.done .ptext[contenteditable]{color:var(--cream);text-decoration:none;}
   .pbin{
-    flex:0 0 36px;width:36px;height:36px;border-radius:10px;padding:0;
-    background:transparent;border:1px solid transparent;color:#A89A96;font-size:17px;line-height:1;
+    flex:0 0 42px;width:42px;height:42px;border-radius:11px;padding:0;
+    background:transparent;border:1px solid transparent;color:#C4B8B4;font-size:24px;line-height:1;
   }
   .pbin:active{background:rgba(226,75,74,.16);border-color:rgba(226,75,74,.45);color:#FFB4B4;}
   .planempty{padding:30px 20px;text-align:center;color:var(--mute);font-size:14.5px;line-height:1.6;}
@@ -147,6 +147,8 @@
     font-size:10px;letter-spacing:3.2px;text-transform:uppercase;
     font-weight:700;margin-bottom:7px;color:var(--rose);
   }
+  /* with nothing to say it takes no room at all */
+  .label:empty{display:none;}
   .hero.rest .label{color:var(--teal);}
   .blockname{font-size:26px;line-height:1.1;margin-bottom:8px;color:#fff;}
   .count{
@@ -386,7 +388,7 @@
   .wrow .wt{flex:1;font-size:12.5px;color:#C4B2AC;font-variant-numeric:tabular-nums;}
   .wrow .ww{font-size:16px;font-weight:700;color:var(--cream);font-variant-numeric:tabular-nums;}
   .wrow .wr{width:74px;text-align:right;font-size:11px;color:#C4B8B4;font-variant-numeric:tabular-nums;}
-  .wrow .wx{width:24px;height:24px;border-radius:50%;font-size:15px;color:#AFA29E;background:rgba(255,255,255,.05);}
+  .wrow .wx{width:32px;height:32px;border-radius:50%;font-size:21px;color:#C4B8B4;background:rgba(255,255,255,.06);}
   .wrow .wx:active{background:rgba(255,90,90,.22);color:#FF8B7E;}
 
   .wmwrap{display:flex;gap:7px;align-items:stretch;}
@@ -452,6 +454,8 @@
   .w7 .d .l{font-size:10px;color:var(--mute);}
   .w7 .d.today .l{color:var(--label);font-weight:700;}
   .w7 .d.today .fill{outline:1.5px solid var(--gold);outline-offset:1px;}
+  /* it only appears once there is a rate to show */
+  .rateout:empty{display:none;}
   .rateout{
     text-align:center;font-size:14px;color:var(--mute);
     padding:11px;border-radius:12px;margin:4px 0 6px;
@@ -597,7 +601,7 @@
 
     <div class="hero" id="hero">
       <div class="clocktag" id="clock">&mdash;</div>
-      <div class="label" id="heroLabel">Not started</div>
+      <div class="label" id="heroLabel"></div>
       <div class="blockname serif" id="heroName">Ready when you are</div>
       <div class="count" id="count">&mdash;</div>
       <div class="until" id="until">&mdash;</div>
@@ -806,10 +810,10 @@
 
     <div class="field" style="margin-top:12px">
       <label for="wsWords">Words written</label>
-      <input type="number" id="wsWords" min="0" step="50" placeholder="blank if you don't know" inputmode="numeric">
+      <input type="number" id="wsWords" min="0" step="50" placeholder="Leave blank if you don't know" inputmode="numeric">
     </div>
 
-    <div class="rateout" id="wsRate">&mdash;</div>
+    <div class="rateout" id="wsRate"></div>
     <div class="sheetmsg" id="wsMsg"></div>
 
     <div class="ctrl">
@@ -1450,7 +1454,7 @@
       $("adBtn").textContent = "Not an ad day after all";
     } else if (!started && Q.i === 0){
       hero.className = "hero";
-      $("heroLabel").textContent = "Not started";
+      $("heroLabel").textContent = "";
       $("heroName").textContent = "Ready when you are";
       $("count").textContent = firstSprintClock(); $("count").className = "count";
       $("until").textContent = goalPhrase() + " of writing, " + sprintCount() + " sprints";
@@ -2034,7 +2038,7 @@
     if (!isNaN(mins) && mins > 0 && !isNaN(w) && w >= 0){
       $("wsRate").innerHTML = "<b>" + Math.round(w / (mins/60)).toLocaleString() + "</b> words per hour";
     } else {
-      $("wsRate").innerHTML = "&mdash;";
+      $("wsRate").innerHTML = "";
     }
   }
   $("wsDate").addEventListener("change", function(){
@@ -2267,7 +2271,7 @@
     $("tallyRate").textContent = rate > 0 ? "· " + rate.toLocaleString() + "/hr" : "";
     $("tallySub").textContent = logged
       ? logged + " sprint" + (logged === 1 ? "" : "s") + " logged. Tap any number to change it."
-      : "Tap Track on a sprint to put its word count in.";
+      : "";
   }
 
   $("tkSave").addEventListener("click", saveTrack);
@@ -2431,7 +2435,8 @@
     $("planList").innerHTML = html;
 
     var done = list.filter(function(it){ return it.d; }).length;
-    $("planCount").innerHTML = !list.length ? "Nothing on the list yet"
+    /* the card already says the list is empty, so say nothing twice */
+    $("planCount").innerHTML = !list.length ? ""
       : done + " of " + list.length + " done" +
         '<span class="phint">Tap a line to change it' +
         (list.length > 1 ? '. Hold a number to move it' : '') + '</span>';
