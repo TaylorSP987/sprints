@@ -103,6 +103,13 @@
   .ptext{flex:1;min-width:0;font-size:16px;line-height:1.45;color:var(--cream);
          word-wrap:break-word;overflow-wrap:break-word;white-space:pre-wrap;}
   .pitem.done .ptext{color:#B6A9A5;text-decoration:line-through;}
+  .ptext[contenteditable]{
+    outline:none;user-select:text;-webkit-user-select:text;
+    padding:2px 7px;margin:-2px -7px;border-radius:8px;
+    background:rgba(244,166,184,.10);box-shadow:0 0 0 1.5px rgba(244,166,184,.5);
+  }
+  /* a ticked line is readable again while you are changing it */
+  .pitem.done .ptext[contenteditable]{color:var(--cream);text-decoration:none;}
   .pbin{
     flex:0 0 36px;width:36px;height:36px;border-radius:10px;padding:0;
     background:transparent;border:1px solid transparent;color:#A89A96;font-size:17px;line-height:1;
@@ -695,7 +702,6 @@
     <div class="stats">
       <div class="stat"><b id="sHours">0</b><span id="sHoursLbl">Hours this week</span></div>
       <div class="stat hit"><b id="sHit">0</b><span>Days at goal</span></div>
-      <div class="stat streak"><b id="sStreak">0</b><span>Days in a row</span></div>
     </div>
 
     <div class="spanpick" id="hSpanPick">
@@ -715,10 +721,10 @@
     </div>
     <div class="wmpick" id="hPick">Tap a bar to see that day</div>
 
-    <button class="adbtn" id="editDayBtn">Log or fix a day's time</button>
-    <h2 style="margin-top:22px">Spreadsheet</h2>
+    <button class="adbtn" id="editDayBtn">Edit day</button>
+    <div style="height:22px"></div>
     <div class="field" style="margin-bottom:11px">
-      <label for="csvMonth">Which month</label>
+      <label for="csvMonth">Download month</label>
       <select id="csvMonth"></select>
     </div>
     <button class="adbtn" id="csvBtn">Save as a spreadsheet</button>
@@ -747,11 +753,14 @@
       <div class="bar"><div id="wBar" style="width:0%"></div></div>
     </div>
 
-    <h2>Sessions</h2>
     <div id="wList"></div>
 
     <button class="adbtn" id="addWordBtn">Add a session</button>
 
+    <div class="spanpick" id="wSpanPick" style="margin-top:16px">
+      <button data-span="week" class="on">Week</button>
+      <button data-span="month">Month</button>
+    </div>
     <div class="axtitle y">Words written</div>
     <div class="wmwrap">
       <div class="wmaxis"><span id="wmMax">&mdash;</span><span id="wmMid">&mdash;</span><span>0</span></div>
@@ -839,7 +848,7 @@
 
 <div class="modal" id="logModal" hidden>
   <div class="sheet">
-    <div class="sheettitle">Log or fix a day</div>
+    <div class="sheettitle">Edit day</div>
     <p class="sheetsub">The minutes for any day, today included. Type the total you want, or tap a plus to add time you did before the timer. Word counts are edited under Words.</p>
 
     <div class="field">
@@ -1362,7 +1371,6 @@
     $("sHours").textContent = (tot / 60).toFixed(1);
     $("sHoursLbl").textContent = week ? "Hours this week" : "Hours this month";
     $("sHit").textContent = hit;
-    $("sStreak").textContent = streak();
     var ml = $("mList");
     if (ml) ml.innerHTML = listHtml;
 
@@ -1826,8 +1834,9 @@
                 '<button class="wx" data-i="' + j + '">&times;</button>' +
               '</div>';
     }
-    $("wList").innerHTML = html ||
-      '<p class="empty">Nothing logged for this day.<br>Tap Add a session below.</p>';
+    /* nothing to say when the day is empty: the card above already says it
+       and the button below already offers the fix */
+    $("wList").innerHTML = html;
 
     [].forEach.call($("wList").querySelectorAll(".wx"), function(b){
       b.addEventListener("click", function(ev){
@@ -1869,28 +1878,56 @@
     }
   }
 
-  /* ---- month view of words ---- */
+  /* ---- the words chart: a week, or a whole month ---- */
   var wMonth = new Date();
+  var wSpan = "week", wWeek = new Date();
+
+  function wordDays(){
+    var out = [], i;
+    if (wSpan === "week"){
+      var s0 = wkStartOf(wWeek);
+      for (i = 0; i < 7; i++) out.push(new Date(s0.getFullYear(), s0.getMonth(), s0.getDate() + i));
+    } else {
+      var y = wMonth.getFullYear(), m = wMonth.getMonth();
+      var nd = new Date(y, m + 1, 0).getDate();
+      for (i = 1; i <= nd; i++) out.push(new Date(y, m, i));
+    }
+    return out;
+  }
 
   function renderWordMonth(){
-    var y = wMonth.getFullYear(), m = wMonth.getMonth();
-    var MN = ["January","February","March","April","May","June",
-              "July","August","September","October","November","December"];
-    $("wmLabel").textContent = MN[m] + " " + y;
+    var dayList = wordDays(), week = (wSpan === "week");
+    var first = dayList[0], last = dayList[dayList.length - 1];
+
+    [].forEach.call($("wSpanPick").querySelectorAll("button"), function(btn){
+      btn.className = (btn.getAttribute("data-span") === wSpan) ? "on" : "";
+    });
+
+    if (week){
+      $("wmLabel").textContent = (first.getMonth() === last.getMonth())
+        ? first.getDate() + " \u2013 " + last.getDate() + " " + MON[last.getMonth()].slice(0,3)
+        : first.getDate() + " " + MON[first.getMonth()].slice(0,3) + " \u2013 " +
+          last.getDate() + " " + MON[last.getMonth()].slice(0,3);
+    } else {
+      $("wmLabel").textContent = MON[wMonth.getMonth()] + " " + wMonth.getFullYear();
+    }
 
     var now = new Date();
-    var isThisMonth = (y === now.getFullYear() && m === now.getMonth());
-    $("wmNext").disabled = isThisMonth;
+    $("wmNext").disabled = week
+      ? (wkStartOf(wWeek).getTime() >= wkStartOf(now).getTime())
+      : (wMonth.getFullYear() === now.getFullYear() && wMonth.getMonth() === now.getMonth());
 
-    var days = new Date(y, m+1, 0).getDate();
-    var vals = [], total = 0, best = 0, mins = 0, logged = 0;
-    for (var d = 1; d <= days; d++){
-      var k = dayKey(new Date(y, m, d));
+    var vals = [], total = 0, best = 0, mins = 0, logged = 0, axHtml = "";
+    for (var di = 0; di < dayList.length; di++){
+      var dd = dayList[di], k = dayKey(dd);
       var w = dayWords(k), mm = dayWordMins(k);
-      vals.push({ k:k, w:w, d:d });
+      vals.push({ k:k, w:w, d:dd.getDate() });
       total += w; mins += mm;
       if (w > 0) logged++;
       if (w > best) best = w;
+      axHtml += week
+        ? '<span>' + DAY3[dd.getDay()] + '<b>' + dd.getDate() + '</b></span>'
+        : '<span>' + dd.getDate() + '</span>';
     }
 
     var wTop = niceMax(best);
@@ -1908,7 +1945,8 @@
     /* axis: the scale the bars are drawn against, so heights mean something */
     $("wmMax").textContent = wTop ? shortNum(wTop) : "\u2014";
     $("wmMid").textContent = wTop ? shortNum(wTop/2) : "";
-    $("wmDays").innerHTML = dayAxis(days);
+    $("wmDays").innerHTML = axHtml;
+    $("wmDays").className = "dayaxis" + (week ? " week" : "");
 
     [].forEach.call($("wmChart").querySelectorAll(".c"), function(el){
       if (el.getAttribute("data-k") === pickedKey) el.className += " sel";
@@ -1936,13 +1974,28 @@
   }
 
   $("wmPrev").addEventListener("click", function(){
-    wMonth = new Date(wMonth.getFullYear(), wMonth.getMonth()-1, 1);
+    if (wSpan === "week") wWeek.setDate(wWeek.getDate() - 7);
+    else wMonth = new Date(wMonth.getFullYear(), wMonth.getMonth()-1, 1);
     renderWordMonth();
   });
   $("wmNext").addEventListener("click", function(){
-    var n = new Date(wMonth.getFullYear(), wMonth.getMonth()+1, 1), now = new Date();
-    if (n > now) return;
-    wMonth = n; renderWordMonth();
+    var now = new Date();
+    if (wSpan === "week"){
+      if (wkStartOf(wWeek).getTime() >= wkStartOf(now).getTime()) return;
+      wWeek.setDate(wWeek.getDate() + 7);
+    } else {
+      var n = new Date(wMonth.getFullYear(), wMonth.getMonth()+1, 1);
+      if (n > now) return;
+      wMonth = n;
+    }
+    renderWordMonth();
+  });
+  [].forEach.call($("wSpanPick").querySelectorAll("button"), function(btn){
+    btn.addEventListener("click", function(){
+      wSpan = btn.getAttribute("data-span");
+      if (wSpan === "week") wWeek = new Date(); else wMonth = new Date();
+      renderWordMonth();
+    });
   });
 
   /* --- add-session dialog --- */
@@ -2367,7 +2420,7 @@
                 '<span class="pnum" data-ph="' + i + '">' + (i + 1) + '</span>' +
                 '<button class="pbox" data-pt="' + i + '" aria-label="Tick this off">' +
                   (it.d ? '✓' : '') + '</button>' +
-                '<span class="ptext">' + esc(it.t) + '</span>' +
+                '<span class="ptext" data-pe="' + i + '">' + esc(it.t) + '</span>' +
                 '<button class="pbin" data-pd="' + i + '" aria-label="Delete this">✕</button>' +
               '</div>';
     });
@@ -2380,10 +2433,58 @@
     var done = list.filter(function(it){ return it.d; }).length;
     $("planCount").innerHTML = !list.length ? "Nothing on the list yet"
       : done + " of " + list.length + " done" +
-        (list.length > 1 ? '<span class="phint">Hold a number and slide to move it</span>' : "");
+        '<span class="phint">Tap a line to change it' +
+        (list.length > 1 ? '. Hold a number to move it' : '') + '</span>';
     $("planClear").hidden = (done === 0);
   }
   function savePlan(){ save(); renderPlan(); }
+
+  /* Changing a line: tap the words and type. Tapping anywhere else puts it
+     away. No edit button and no save button, because the tap says it all.
+     Nothing is redrawn while an edit is open, or the words would vanish
+     mid sentence. */
+  var editing = null, editWas = "";
+
+  function startEdit(span){
+    if (editing === span) return;
+    if (editing) stopEdit(true);
+    editing = span; editWas = span.textContent;
+    /* the attribute, not the property: every browser reflects it the same */
+    span.setAttribute("contenteditable", "true");
+    span.focus();
+  }
+
+  function stopEdit(keep){
+    if (!editing) return;
+    var span = editing, i = parseInt(span.getAttribute("data-pe"), 10);
+    editing = null;
+    span.removeAttribute("contenteditable");
+    var t = (span.textContent || "").replace(/\s+/g, " ").trim();
+    /* emptied by accident? put the line back. The bin is how a line goes. */
+    if (!keep || !t || !S.plan[i] || S.plan[i].t === t){ renderPlan(); return; }
+    S.plan[i].t = t; savePlan();
+  }
+
+  $("planList").addEventListener("pointerdown", function(e){
+    if (!e.target.closest) return;
+    var sp = e.target.closest("[data-pe]");
+    if (sp) startEdit(sp);
+  });
+  $("planList").addEventListener("focusout", function(){ if (editing) stopEdit(true); });
+  $("planList").addEventListener("keydown", function(e){
+    if (!editing) return;
+    if (e.key === "Enter"){ e.preventDefault(); stopEdit(true); }
+    else if (e.key === "Escape"){ e.preventDefault(); editing.textContent = editWas; stopEdit(false); }
+  });
+  $("planList").addEventListener("paste", function(e){
+    if (!editing) return;
+    e.preventDefault();
+    var t = ((e.clipboardData || window.clipboardData).getData("text") || "").replace(/\s+/g, " ");
+    document.execCommand("insertText", false, t);
+  });
+  document.addEventListener("pointerdown", function(e){
+    if (editing && e.target.closest && !e.target.closest("#planList")) stopEdit(true);
+  });
 
   /* Dragging by the number. Nothing in the list is moved or redrawn while a
      finger is down: the row slides under the finger on a transform, the rows
@@ -2405,6 +2506,9 @@
     if (!e.target.closest) return;
     var h = e.target.closest("[data-ph]");
     if (!h) return;
+    /* a press on the number that closes an edit does only that, so the row
+       cannot be redrawn halfway through a slide */
+    if (editing){ stopEdit(true); return; }
     var row = h.closest(".pitem");
     if (!row) return;
     var rows = planRows();
