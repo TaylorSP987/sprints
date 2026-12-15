@@ -103,13 +103,13 @@
   .ptext{flex:1;min-width:0;font-size:16px;line-height:1.45;color:var(--cream);
          word-wrap:break-word;overflow-wrap:break-word;white-space:pre-wrap;}
   .pitem.done .ptext{color:#B6A9A5;text-decoration:line-through;}
-  .ptext[contenteditable]{
+  .ptext:focus{
     outline:none;user-select:text;-webkit-user-select:text;
     padding:2px 7px;margin:-2px -7px;border-radius:8px;
     background:rgba(244,166,184,.10);box-shadow:0 0 0 1.5px rgba(244,166,184,.5);
   }
   /* a ticked line is readable again while you are changing it */
-  .pitem.done .ptext[contenteditable]{color:var(--cream);text-decoration:none;}
+  .pitem.done .ptext:focus{color:var(--cream);text-decoration:none;}
   .pbin{
     flex:0 0 42px;width:42px;height:42px;border-radius:11px;padding:0;
     background:transparent;border:1px solid transparent;color:#C4B8B4;font-size:24px;line-height:1;
@@ -2500,7 +2500,9 @@
                 '<span class="pnum" data-ph="' + i + '">' + (i + 1) + '</span>' +
                 '<button class="pbox" data-pt="' + i + '" aria-label="Tick this off">' +
                   (it.d ? '✓' : '') + '</button>' +
-                '<span class="ptext" data-pe="' + i + '">' + esc(it.t) + '</span>' +
+                '<span class="ptext" data-pe="' + i + '" contenteditable="true" ' +
+                  'enterkeyhint="done" autocapitalize="sentences" spellcheck="false">' +
+                  esc(it.t) + '</span>' +
                 '<button class="pbin" data-pd="' + i + '" aria-label="Delete this">✕</button>' +
               '</div>';
     });
@@ -2521,75 +2523,46 @@
   function savePlan(){ save(); renderPlan(); }
 
   /* Changing a line: tap the words and type. Tapping anywhere else puts it
-     away. No edit button and no save button, because the tap says it all.
-     Nothing is redrawn while an edit is open, or the words would vanish
-     mid sentence. */
+     away. Every line is a text field the whole time now, rather than being
+     turned into one when tapped. Switching it on mid tap is what kept failing
+     on a phone: iOS settles what a tap does before any of this runs, so a
+     line that only became editable during the tap never took the caret.
+     Left editable, a tap is just a tap into a field, as it is in Notes. */
   var editing = null, editWas = "";
-
-  function startEdit(span){
-    if (editing === span) return;
-    if (editing){
-      /* Putting the last line away redraws the list, which throws away the
-         row just tapped. So note which row it was, close the old one, then
-         pick the row up again by its number. Holding on to the old node is
-         what stopped a tap from one line straight to another. */
-      var want = span.getAttribute("data-pe");
-      stopEdit(true);
-      span = $("planList").querySelector('[data-pe="' + want + '"]');
-      if (!span) return;
-    }
-    editing = span; editWas = span.textContent;
-    /* the attribute, not the property: every browser reflects it the same */
-    span.setAttribute("contenteditable", "true");
-    span.focus();
-  }
 
   function stopEdit(keep){
     if (!editing) return;
     var span = editing, i = parseInt(span.getAttribute("data-pe"), 10);
     editing = null;
-    span.removeAttribute("contenteditable");
     var t = (span.textContent || "").replace(/\s+/g, " ").trim();
-    /* The list is never rebuilt from in here. The press that closes one line
-       is usually the same press that opens the next, and rebuilding the rows
-       midway through leaves the browser aiming at nodes that no longer exist:
-       it then lands on the card behind them and the new line loses focus the
-       instant it gets it. The row on screen already carries the new words, so
-       only the stored copy needs touching. */
+    /* the list is never rebuilt from in here: the row already shows the new
+       words, so only the stored copy needs touching */
     if (!keep || !t || !S.plan[i]){ span.textContent = editWas; return; }
     if (span.textContent !== t) span.textContent = t;   /* tidied spacing */
     if (S.plan[i].t !== t){ S.plan[i].t = t; save(); }
   }
 
-  $("planList").addEventListener("pointerdown", function(e){
-    /* mark the press as belonging to the list now, while the row tapped is
-       still in the page. Opening a line redraws the list, and after that
-       there is no way to tell from the event where the finger landed. */
-    e.inPlanList = true;
-    if (!e.target.closest) return;
-    var sp = e.target.closest("[data-pe]");
-    if (sp) startEdit(sp);
+  $("planList").addEventListener("focusin", function(e){
+    var sp = e.target.closest && e.target.closest("[data-pe]");
+    if (!sp) return;
+    if (editing && editing !== sp) stopEdit(true);
+    editing = sp; editWas = sp.textContent;
   });
   $("planList").addEventListener("focusout", function(e){
-    /* only the line that is actually open may be closed by losing focus. The
-       line just left fires this too, by which time the next one is already
-       open, and closing that would shut the edit the moment it began. */
+    /* only the line actually open may be closed by losing focus */
     if (editing && e.target === editing) stopEdit(true);
   });
   $("planList").addEventListener("keydown", function(e){
     if (!editing) return;
-    if (e.key === "Enter"){ e.preventDefault(); stopEdit(true); }
-    else if (e.key === "Escape"){ e.preventDefault(); editing.textContent = editWas; stopEdit(false); }
+    var span = editing;
+    if (e.key === "Enter"){ e.preventDefault(); stopEdit(true); span.blur(); }
+    else if (e.key === "Escape"){ e.preventDefault(); span.textContent = editWas; stopEdit(false); span.blur(); }
   });
   $("planList").addEventListener("paste", function(e){
     if (!editing) return;
     e.preventDefault();
     var t = ((e.clipboardData || window.clipboardData).getData("text") || "").replace(/\s+/g, " ");
     document.execCommand("insertText", false, t);
-  });
-  document.addEventListener("pointerdown", function(e){
-    if (!editing || e.inPlanList) return;
-    if (e.target.closest && !e.target.closest("#planList")) stopEdit(true);
   });
 
   /* Dragging by the number. Nothing in the list is moved or redrawn while a
@@ -2612,9 +2585,8 @@
     if (!e.target.closest) return;
     var h = e.target.closest("[data-ph]");
     if (!h) return;
-    /* a press on the number that closes an edit does only that, so the row
-       cannot be redrawn halfway through a slide */
-    if (editing){ stopEdit(true); return; }
+    /* put any open line away first, then carry straight on into the slide */
+    if (editing){ var open = editing; stopEdit(true); try { open.blur(); } catch(err){} }
     var row = h.closest(".pitem");
     if (!row) return;
     var rows = planRows();
