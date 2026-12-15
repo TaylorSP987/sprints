@@ -2528,7 +2528,16 @@
 
   function startEdit(span){
     if (editing === span) return;
-    if (editing) stopEdit(true);
+    if (editing){
+      /* Putting the last line away redraws the list, which throws away the
+         row just tapped. So note which row it was, close the old one, then
+         pick the row up again by its number. Holding on to the old node is
+         what stopped a tap from one line straight to another. */
+      var want = span.getAttribute("data-pe");
+      stopEdit(true);
+      span = $("planList").querySelector('[data-pe="' + want + '"]');
+      if (!span) return;
+    }
     editing = span; editWas = span.textContent;
     /* the attribute, not the property: every browser reflects it the same */
     span.setAttribute("contenteditable", "true");
@@ -2547,6 +2556,10 @@
   }
 
   $("planList").addEventListener("pointerdown", function(e){
+    /* mark the press as belonging to the list now, while the row tapped is
+       still in the page. Opening a line redraws the list, and after that
+       there is no way to tell from the event where the finger landed. */
+    e.inPlanList = true;
     if (!e.target.closest) return;
     var sp = e.target.closest("[data-pe]");
     if (sp) startEdit(sp);
@@ -2564,7 +2577,8 @@
     document.execCommand("insertText", false, t);
   });
   document.addEventListener("pointerdown", function(e){
-    if (editing && e.target.closest && !e.target.closest("#planList")) stopEdit(true);
+    if (!editing || e.inPlanList) return;
+    if (e.target.closest && !e.target.closest("#planList")) stopEdit(true);
   });
 
   /* Dragging by the number. Nothing in the list is moved or redrawn while a
