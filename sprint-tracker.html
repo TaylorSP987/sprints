@@ -2550,9 +2550,15 @@
     editing = null;
     span.removeAttribute("contenteditable");
     var t = (span.textContent || "").replace(/\s+/g, " ").trim();
-    /* emptied by accident? put the line back. The bin is how a line goes. */
-    if (!keep || !t || !S.plan[i] || S.plan[i].t === t){ renderPlan(); return; }
-    S.plan[i].t = t; savePlan();
+    /* The list is never rebuilt from in here. The press that closes one line
+       is usually the same press that opens the next, and rebuilding the rows
+       midway through leaves the browser aiming at nodes that no longer exist:
+       it then lands on the card behind them and the new line loses focus the
+       instant it gets it. The row on screen already carries the new words, so
+       only the stored copy needs touching. */
+    if (!keep || !t || !S.plan[i]){ span.textContent = editWas; return; }
+    if (span.textContent !== t) span.textContent = t;   /* tidied spacing */
+    if (S.plan[i].t !== t){ S.plan[i].t = t; save(); }
   }
 
   $("planList").addEventListener("pointerdown", function(e){
@@ -2564,7 +2570,12 @@
     var sp = e.target.closest("[data-pe]");
     if (sp) startEdit(sp);
   });
-  $("planList").addEventListener("focusout", function(){ if (editing) stopEdit(true); });
+  $("planList").addEventListener("focusout", function(e){
+    /* only the line that is actually open may be closed by losing focus. The
+       line just left fires this too, by which time the next one is already
+       open, and closing that would shut the edit the moment it began. */
+    if (editing && e.target === editing) stopEdit(true);
+  });
   $("planList").addEventListener("keydown", function(e){
     if (!editing) return;
     if (e.key === "Enter"){ e.preventDefault(); stopEdit(true); }
