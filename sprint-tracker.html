@@ -95,23 +95,27 @@
   html.dragging{cursor:grabbing;}
   html.dragging .ptext{user-select:none;-webkit-user-select:none;}
   .pbox{
-    flex:0 0 26px;width:26px;height:26px;margin-top:1px;border-radius:7px;
+    flex:0 0 26px;width:26px;height:26px;margin-top:4px;border-radius:7px;
     border:1.5px solid #6B5A64;background:transparent;padding:0;
     color:#fff;font-size:15px;line-height:1;
   }
   .pitem.done .pbox{background:linear-gradient(140deg,var(--mag),var(--violet));border-color:transparent;}
+  /* the number is 34px tall and the first line of text is 23px, so without
+     this nudge the words ride about five pixels above the number beside them */
   .ptext{flex:1;min-width:0;font-size:16px;line-height:1.45;color:var(--cream);
+         padding-top:5px;
          word-wrap:break-word;overflow-wrap:break-word;white-space:pre-wrap;}
   .pitem.done .ptext{color:#B6A9A5;text-decoration:line-through;}
   .ptext:focus{
     outline:none;user-select:text;-webkit-user-select:text;
-    padding:2px 7px;margin:-2px -7px;border-radius:8px;
+    padding:5px 7px 2px;margin:-5px -7px -2px;border-radius:8px;
     background:rgba(244,166,184,.10);box-shadow:0 0 0 1.5px rgba(244,166,184,.5);
   }
   /* a ticked line is readable again while you are changing it */
   .pitem.done .ptext:focus{color:var(--cream);text-decoration:none;}
   .pbin{
     flex:0 0 42px;width:42px;height:42px;border-radius:11px;padding:0;
+    align-self:flex-start;margin-top:-4px;
     background:transparent;border:1px solid transparent;color:#C4B8B4;font-size:24px;line-height:1;
   }
   .pbin:active{background:rgba(226,75,74,.16);border-color:rgba(226,75,74,.45);color:#FFB4B4;}
