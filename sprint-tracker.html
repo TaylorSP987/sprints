@@ -79,11 +79,12 @@
     background:linear-gradient(103deg,var(--mag),var(--violet));
   }
   .plancard{background:var(--panel);border:1px solid var(--line);border-radius:17px;overflow:hidden;}
-  .pitem{display:flex;align-items:flex-start;gap:10px;padding:16px 13px;background:var(--panel);}
+  /* everything on the left is trimmed so the words run as wide as possible */
+  .pitem{display:flex;align-items:flex-start;gap:7px;padding:13px 10px;background:var(--panel);}
   .pitem + .pitem{border-top:1px solid var(--line);}
   /* the number doubles as the grip: press it and slide to reorder */
   .pnum{
-    flex:0 0 34px;width:34px;height:34px;line-height:32px;text-align:center;cursor:grab;
+    flex:0 0 28px;width:28px;height:28px;line-height:26px;text-align:center;cursor:grab;
     border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.04);
     font-size:14px;font-weight:700;color:var(--label);font-variant-numeric:tabular-nums;
     touch-action:none;user-select:none;-webkit-user-select:none;
@@ -95,7 +96,7 @@
   html.dragging{cursor:grabbing;}
   html.dragging .ptext{user-select:none;-webkit-user-select:none;}
   .pbox{
-    flex:0 0 26px;width:26px;height:26px;margin-top:4px;border-radius:7px;
+    flex:0 0 23px;width:23px;height:23px;margin-top:3px;border-radius:7px;
     border:1.5px solid #6B5A64;background:transparent;padding:0;
     color:#fff;font-size:15px;line-height:1;
   }
@@ -103,18 +104,18 @@
   /* the number is 34px tall and the first line of text is 23px, so without
      this nudge the words ride about five pixels above the number beside them */
   .ptext{flex:1;min-width:0;font-size:16px;line-height:1.45;color:var(--cream);
-         padding-top:5px;text-align:justify;text-justify:inter-word;hyphens:auto;
+         padding-top:2px;text-align:justify;text-justify:inter-word;hyphens:auto;
          word-wrap:break-word;overflow-wrap:break-word;white-space:pre-wrap;}
   .pitem.done .ptext{color:#B6A9A5;text-decoration:line-through;}
   .ptext:focus{
     outline:none;user-select:text;-webkit-user-select:text;
-    padding:5px 7px 2px;margin:-5px -7px -2px;border-radius:8px;
+    padding:2px 6px;margin:-2px -6px;border-radius:8px;
     background:rgba(244,166,184,.10);box-shadow:0 0 0 1.5px rgba(244,166,184,.5);
   }
   /* a ticked line is readable again while you are changing it */
   .pitem.done .ptext:focus{color:var(--cream);text-decoration:none;}
   .pbin{
-    flex:0 0 42px;width:42px;height:42px;border-radius:11px;padding:0;
+    flex:0 0 36px;width:36px;height:36px;border-radius:10px;padding:0;
     align-self:flex-start;margin-top:-4px;
     background:transparent;border:1px solid transparent;color:#C4B8B4;font-size:24px;line-height:1;
   }
