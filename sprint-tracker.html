@@ -679,14 +679,14 @@
   <div class="view" id="viewPlan" hidden>
     <div class="planadd">
       <input type="text" id="planIn" maxlength="400" autocomplete="off"
-             placeholder="What needs doing?">
+             placeholder="Today's to do">
       <button id="planAdd" aria-label="Add to the list">+</button>
     </div>
 
     <div class="plancard" id="planList"></div>
 
     <div class="planfoot">
-      <span id="planCount">Nothing on the list yet</span>
+      <span id="planCount"></span>
       <button class="planclear" id="planClear" hidden>Clear the ticked ones</button>
     </div>
   </div>
@@ -2513,11 +2513,9 @@
     $("planList").innerHTML = html;
 
     var done = list.filter(function(it){ return it.d; }).length;
-    /* the card already says the list is empty, so say nothing twice */
-    $("planCount").innerHTML = !list.length ? ""
-      : done + " of " + list.length + " done" +
-        '<span class="phint">Tap a line to change it' +
-        (list.length > 1 ? '. Hold a number to move it' : '') + '</span>';
+    /* no count and no instructions under the list: the ticks show what is
+       done, and she knows how it works */
+    $("planCount").innerHTML = "";
     $("planClear").hidden = (done === 0);
   }
   function savePlan(){ save(); renderPlan(); }
