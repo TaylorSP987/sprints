@@ -88,7 +88,12 @@
     border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.04);
     font-size:14px;font-weight:700;color:var(--label);font-variant-numeric:tabular-nums;
     touch-action:none;user-select:none;-webkit-user-select:none;
-    -webkit-touch-callout:none;
+    -webkit-touch-callout:none;position:relative;
+  }
+  /* the grip catches a thumb well outside the little box you can see: the
+     whole left edge of the row, top to bottom, counts as the handle */
+  .pnum::before{
+    content:"";position:absolute;top:-13px;bottom:-13px;left:-10px;right:-6px;
   }
   .pitem.done .pnum{color:#9C908C;}
   .pitem.lift{background:#241620;position:relative;z-index:2;
